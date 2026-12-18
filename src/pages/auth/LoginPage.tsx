@@ -18,7 +18,7 @@ export const LoginPage: React.FC = () => {
   const redirectTarget = searchParams.get('redirect');
 
   const [email, setEmail] = useState(
-    initialRole === 'admin' ? 'swayam.admin@osmania.ac.in' : 'kavitha.rao@osmania.ac.in'
+    initialRole === 'admin' ? 'emrc.admin@osmania.ac.in' : 'kavitha.rao@osmania.ac.in'
   );
   const [password, setPassword] = useState(initialRole === 'admin' ? 'admin123' : 'password123');
   const [error, setError] = useState('');

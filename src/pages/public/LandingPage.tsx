@@ -1,21 +1,38 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Layers, PlayCircle, Search, Sparkles, Star } from 'lucide-react';
+import {
+  Calendar,
+  Check,
+  Clock,
+  Layers,
+  PlayCircle,
+  Radio,
+  Search,
+  Sparkles,
+  Star,
+  Users,
+  Video,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { EMRC_CHANNEL_URL, OU_MOOCS_URL, STITCH_IMAGES } from '../../assets/images';
+import { EMRC_CHANNEL_URL, STITCH_IMAGES } from '../../assets/images';
+import { LiveSessionRoomModal } from '../../components/modals/LiveSessionRoomModal';
 import { CategoryIcon } from '../../components/ui/CategoryIcon';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { SafeImage } from '../../components/ui/SafeImage';
+import { useAuth } from '../../context/AuthContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { PublicLayout } from '../../layouts/PublicLayout';
 import { services } from '../../services';
-import { Category, Course } from '../../types';
+import { Category, Course, LiveSession } from '../../types';
 import { formatCurrency } from '../../utils/format';
 
 export const LandingPage: React.FC = () => {
   useDocumentTitle('OU Learning Hub — Elevate Your Teaching. Empower Every Classroom.');
 
+  const { user } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [liveSessions, setLiveSessions] = useState<LiveSession[]>([]);
+  const [activeLiveRoom, setActiveLiveRoom] = useState<LiveSession | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [activeTab, setActiveTab] = useState<'featured' | 'popular' | 'trending'>('featured');
   const [searchQuery, setSearchQuery] = useState('');
@@ -23,6 +40,7 @@ export const LandingPage: React.FC = () => {
   useEffect(() => {
     services.courses.getPublished().then(setCourses);
     services.categories.getAll().then(setCategories);
+    services.liveSessions.getAll().then(setLiveSessions);
   }, []);
 
   const filteredCourses = useMemo(() => {
@@ -58,7 +76,7 @@ export const LandingPage: React.FC = () => {
             <span className="inline-flex w-fit items-center gap-2 rounded-full bg-light-primary-container px-3.5 py-1.5 text-light-on-primary-container">
               <Sparkles className="h-4 w-4 text-light-primary" aria-hidden="true" />
               <span className="font-label text-label-md">
-                EMRC · Osmania University, Hyderabad · SWAYAM MOOCs
+                EMRC · Osmania University, Hyderabad · Faculty Training
               </span>
             </span>
 
@@ -68,7 +86,7 @@ export const LandingPage: React.FC = () => {
 
             <p className="font-body text-body-lg text-pretty max-w-prose text-light-on-surface-variant">
               Faculty &amp; educator development powered by Educational Multimedia Research Centre
-              (EMRC), Osmania University, Hyderabad. Stream CEC–SWAYAM 4-quadrant video lectures
+              (EMRC), Osmania University, Hyderabad. Stream EMRC 4-quadrant video lectures
               online, save modules offline, or join live workshops.
             </p>
 
@@ -128,7 +146,7 @@ export const LandingPage: React.FC = () => {
                       @EmrcOsmania · Online, Offline &amp; Live
                     </p>
                     <p className="font-body text-body-sm text-light-on-surface-variant">
-                      4-Quadrant SWAYAM MOOCs &amp; EMRC OU Hyderabad playlists
+                      EMRC OU Hyderabad playlists &amp; video training modules
                     </p>
                   </div>
                 </div>
@@ -180,7 +198,7 @@ export const LandingPage: React.FC = () => {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
             <button
               type="button"
               onClick={() => setSelectedCategory('all')}
@@ -202,7 +220,7 @@ export const LandingPage: React.FC = () => {
               <div>
                 <p className="font-title text-title-md text-light-on-surface">All Tracks</p>
                 <p className="font-body text-body-sm tabular-nums text-light-on-surface-variant">
-                  184 videos
+                  {categories.reduce((acc, cat) => acc + cat.videoCount, 0)} videos
                 </p>
               </div>
             </button>
@@ -397,20 +415,20 @@ export const LandingPage: React.FC = () => {
           <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <h2 className="font-headline text-headline-lg text-light-on-surface">
-                EMRC Osmania Master Trainers &amp; SWAYAM Coordinators
+                EMRC Osmania University Master Trainers
               </h2>
               <p className="font-body text-body-md text-light-on-surface-variant mt-1">
                 Every training series is produced by EMRC, Osmania University, Hyderabad &amp;
-                UGC–CEC faculty coordinators.
+                university faculty coordinators.
               </p>
             </div>
             <a
-              href={OU_MOOCS_URL}
+              href={EMRC_CHANNEL_URL}
               target="_blank"
               rel="noreferrer"
               className="font-label text-label-lg text-light-primary hover:underline shrink-0"
             >
-              Visit OU MOOCs Portal →
+              Visit @EmrcOsmania Channel →
             </a>
           </div>
 
@@ -418,8 +436,8 @@ export const LandingPage: React.FC = () => {
             {[
               {
                 name: 'Dr. J. Upendar',
-                role: 'UGC SWAYAM Coordinator · UCE, OU Hyderabad',
-                stats: 'SWAYAM & TSCHE Credit Framework Lead',
+                role: 'EMRC Training Coordinator · UCE, OU Hyderabad',
+                stats: 'NEP 2020 & TSCHE Academic Credit Lead',
                 avatar: STITCH_IMAGES.trainerMarcus,
               },
               {
@@ -430,7 +448,7 @@ export const LandingPage: React.FC = () => {
               },
               {
                 name: 'Dr. Kavitha Rao',
-                role: 'Environmental & STEM MOOCs Faculty, OU',
+                role: 'Environmental & STEM Faculty, OU',
                 stats: '1,920+ educators trained · 4.9 ★',
                 avatar: STITCH_IMAGES.trainerPriya,
               },
@@ -575,6 +593,133 @@ export const LandingPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* Online Live Training Sessions Section */}
+      {liveSessions.length > 0 && (
+        <section id="live-sessions" className="py-10 sm:py-12 border-t border-light-surface-container">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-light-secondary-container px-3 py-1 font-label text-label-sm text-light-on-secondary-container mb-2">
+                  <Radio className="h-3.5 w-3.5 text-light-secondary animate-pulse" />
+                  Live Online Classrooms
+                </span>
+                <h2 className="font-headline text-headline-lg text-light-on-surface">
+                  Online Live Training Sessions
+                </h2>
+                <p className="font-body text-body-md text-light-on-surface-variant mt-1">
+                  Join live interactive EMRC coaching rooms with Q&amp;A chat or reserve your seat
+                  inside the Teacher Portal.
+                </p>
+              </div>
+              <Link
+                to={
+                  user?.role === 'teacher'
+                    ? '/teacher/live-sessions'
+                    : user?.role === 'admin'
+                    ? '/admin/live-sessions'
+                    : `/login?role=teacher&redirect=${encodeURIComponent('/teacher/live-sessions')}`
+                }
+                className="font-label text-label-lg text-light-primary hover:underline shrink-0"
+              >
+                Open Live Workshops Portal →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+              {liveSessions.slice(0, 3).map((session) => {
+                const isLive = session.status === 'live';
+                return (
+                  <article
+                    key={session.id}
+                    className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-6 shadow-sm flex flex-col justify-between gap-4"
+                  >
+                    <div className="flex flex-col gap-3">
+                      <div className="flex items-center justify-between gap-2">
+                        {isLive ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-light-secondary-container px-2.5 py-0.5 font-label text-label-md text-light-on-secondary-container">
+                            <Radio className="h-3.5 w-3.5 text-light-secondary animate-pulse" />
+                            Live Now
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-light-primary-container px-2.5 py-0.5 font-label text-label-md text-light-on-primary-container">
+                            <Calendar className="h-3.5 w-3.5" />
+                            Upcoming
+                          </span>
+                        )}
+                        <span className="font-mono text-mono-md tabular-nums font-semibold text-light-on-surface">
+                          {formatCurrency(session.seatPrice)}
+                        </span>
+                      </div>
+
+                      <h3 className="font-title text-title-md text-light-on-surface">{session.title}</h3>
+
+                      <div className="flex items-center gap-2.5">
+                        <SafeImage
+                          src={session.trainerAvatar}
+                          fallbackType="avatar"
+                          alt={session.trainerName}
+                          className="h-8 w-8 rounded-full object-cover shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="font-label text-label-md text-light-on-surface truncate">
+                            {session.trainerName}
+                          </p>
+                          <p className="font-body text-body-sm text-light-on-surface-variant truncate">
+                            {session.streamPlatform || 'OU Live Room'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between border-t border-light-surface-container-low pt-3 font-body text-body-sm text-light-on-surface-variant">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Clock className="h-4 w-4 text-light-primary" />
+                          {session.timeLabel}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 tabular-nums">
+                          <Users className="h-4 w-4 text-light-primary" />
+                          {session.bookedTeacherIds.length + 28}/{session.capacity}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setActiveLiveRoom(session)}
+                        className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded px-3.5 py-2 font-label text-label-md transition-colors ${
+                          isLive
+                            ? 'bg-light-primary text-light-on-primary hover:bg-primary-800'
+                            : 'border border-light-primary text-light-primary hover:bg-light-primary-container/30'
+                        }`}
+                      >
+                        <Video className="h-4 w-4" />
+                        <span>{isLive ? 'Join Live Stream' : 'Preview Room'}</span>
+                      </button>
+                      <Link
+                        to={
+                          user?.role === 'teacher'
+                            ? `/teacher/live-sessions?join=${session.id}`
+                            : `/login?role=teacher&redirect=${encodeURIComponent(`/teacher/live-sessions?join=${session.id}`)}`
+                        }
+                        className="inline-flex items-center justify-center rounded border border-light-outline-variant bg-light-surface px-3.5 py-2 font-label text-label-md text-light-on-surface hover:border-light-primary"
+                      >
+                        Book Seat
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <LiveSessionRoomModal
+        session={activeLiveRoom}
+        onClose={() => setActiveLiveRoom(null)}
+        isHost={user?.role === 'admin'}
+      />
     </PublicLayout>
   );
 };

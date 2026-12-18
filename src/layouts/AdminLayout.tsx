@@ -81,15 +81,23 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   const SidebarContent = (
     <>
       <div className="flex h-16 items-center gap-2 border-b border-light-surface-container px-4">
-        <Link to="/admin/dashboard" className="flex items-center gap-2 min-w-0">
+        <Link to="/admin/dashboard" className="flex items-center gap-2 shrink-0">
           <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-light-primary text-light-on-primary shrink-0">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </span>
-          <span className="font-headline text-title-md text-light-on-surface truncate">OU Learning Hub</span>
+          <span className="font-headline text-title-md text-light-on-surface whitespace-nowrap">OU Learning Hub</span>
         </Link>
         <span className="ml-auto rounded-full bg-light-primary-container px-2 py-0.5 font-label text-label-sm text-light-on-primary-container shrink-0">
           Admin
         </span>
+        <button
+          type="button"
+          onClick={() => setMobileOpen(false)}
+          aria-label="Close sidebar"
+          className="lg:hidden rounded p-1 text-light-outline hover:text-light-on-surface shrink-0"
+        >
+          <X className="h-5 w-5" />
+        </button>
       </div>
 
       <nav className="flex-1 flex flex-col gap-1 p-4" aria-label="Admin sidebar">
@@ -178,15 +186,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             className="fixed inset-0 bg-light-inverse-surface/40"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-50 flex w-64 flex-col bg-light-surface-container-lowest border-r border-light-surface-container h-full">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(false)}
-              aria-label="Close sidebar"
-              className="absolute right-3 top-4 rounded p-1 text-light-outline hover:text-light-on-surface"
-            >
-              <X className="h-5 w-5" />
-            </button>
+          <aside className="relative z-50 flex w-72 max-w-[85vw] flex-col bg-light-surface-container-lowest border-r border-light-surface-container h-full">
             {SidebarContent}
           </aside>
         </div>
@@ -286,7 +286,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
               <div className="hidden sm:block">
                 <p className="font-label text-label-lg text-light-on-surface">{user?.name || 'Dr. J. Upendar'}</p>
                 <p className="font-body text-body-sm text-light-on-surface-variant">
-                  {user?.subject || 'UGC SWAYAM Admin'}
+                  {user?.subject || 'EMRC Faculty Admin'}
                 </p>
               </div>
             </div>

@@ -12,7 +12,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { AdminLayout } from '../../layouts/AdminLayout';
 import { services } from '../../services';
 import { Category, Course, CourseStatus } from '../../types';
-import { formatCurrency } from '../../utils/format';
+import { extractYoutubeId, formatCurrency } from '../../utils/format';
 
 export const AdminCoursesPage: React.FC = () => {
   useDocumentTitle('Course & Video Management — OU Learning Hub Admin');
@@ -70,7 +70,7 @@ export const AdminCoursesPage: React.FC = () => {
     e.preventDefault();
     if (!quickTitle.trim()) return;
     const cat = categories.find((c) => c.id === quickCategoryId);
-    const cleanYtId = quickYoutubeId.trim().replace(/.*(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11}).*/, '$1');
+    const cleanYtId = extractYoutubeId(quickYoutubeId);
     const created = await services.courses.create({
       title: quickTitle.trim(),
       subtitle: 'EMRC Osmania University training video with Online, Offline & Live options.',
@@ -80,8 +80,8 @@ export const AdminCoursesPage: React.FC = () => {
       categoryName: cat?.name || 'Digital Higher Ed',
       subcategory: 'EMRC OU Hyderabad',
       trainerName: 'Dr. J. Upendar',
-      trainerTitle: 'UGC SWAYAM Coordinator, OU',
-      trainerBio: 'UGC SWAYAM Coordinator at Osmania University, Hyderabad.',
+      trainerTitle: 'EMRC Training Coordinator, OU',
+      trainerBio: 'Faculty training coordinator at EMRC Osmania University, Hyderabad.',
       trainerAvatar: STITCH_IMAGES.trainerPriya,
       trainerTrainedCount: 1920,
       thumbnail: cleanYtId ? `https://i.ytimg.com/vi/${cleanYtId}/hqdefault.jpg` : STITCH_IMAGES.higherEd2047,
@@ -102,7 +102,7 @@ export const AdminCoursesPage: React.FC = () => {
         live: Number(priceLive) || 3999,
         basePrice: Number(priceOffline) || 2299,
       },
-      learningObjectives: ['Apply 4-quadrant SWAYAM pedagogy immediately', 'Access downloadable rubrics'],
+      learningObjectives: ['Apply EMRC digital pedagogy immediately', 'Access downloadable rubrics'],
       targetAudience: ['Osmania University & affiliated college faculty'],
       modules: [
         {

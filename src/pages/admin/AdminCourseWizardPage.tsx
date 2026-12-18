@@ -1,225 +1,610 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
   Bold,
   CheckCircle2,
   Code,
+  Eye,
   FileText,
-  Film,
   GripVertical,
   HelpCircle,
   Italic,
   List,
+  Play,
   PlayCircle,
   Plus,
   Send,
+  Sparkles,
   Trash2,
+  UploadCloud,
 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { STITCH_IMAGES } from '../../assets/images';
+import { getYoutubeThumbnail, STITCH_IMAGES } from '../../assets/images';
+import { CurriculumItemPreviewModal } from '../../components/modals/CurriculumItemPreviewModal';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadingState } from '../../components/ui/LoadingState';
+import { Modal } from '../../components/ui/Modal';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { services } from '../../services';
-import { Category, Course, CourseLesson, CourseModule, CourseStatus } from '../../types';
+import {
+  Category,
+  Course,
+  CourseLesson,
+  CourseMaterial,
+  CourseModule,
+  CourseStatus,
+} from '../../types';
+import {
+  extractYoutubeId,
+  formatCurrency,
+  formatDurationMinutes,
+} from '../../utils/format';
+
+const THUMBNAIL_PRESETS = [
+  STITCH_IMAGES.higherEd2047,
+  STITCH_IMAGES.climateChange,
+  STITCH_IMAGES.academicWriting,
+  STITCH_IMAGES.geographyIndia,
+  STITCH_IMAGES.socialWorkResearch,
+];
 
 export const AdminCourseWizardPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const isEditing = Boolean(id);
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const descriptionRef = useRef<HTMLTextAreaElement | null>(null);
 
-  useDocumentTitle(isEditing ? 'Edit Course Studio — OU Learning Hub Admin' : 'New Course Studio — OU Learning Hub Admin');
+  useDocumentTitle(
+    isEditing
+      ? 'Edit Course Studio — OU Learning Hub Admin'
+      : 'New Course Studio — OU Learning Hub Admin'
+  );
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Step 1
-  const [title, setTitle] = useState('AI-Powered Assessment & Rapid Feedback Loops');
-  const [subtitle, setSubtitle] = useState(
-    'Design standards-aligned exit tickets, rubrics, and differentiated scaffolds.'
-  );
-  const [description, setDescription] = useState(
-    'Equip K–12 classroom educators with practical assessment workflows, single-point rubrics, and inclusive feedback routines.'
-  );
+  // Step 1: Basic Info & Media
+  const [title, setTitle] = useState('');
+  const [subtitle, setSubtitle] = useState('');
+  const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState('cat-digital-he');
-  const [subcategory, setSubcategory] = useState('SWAYAM 4-Quadrant MOOC');
+  const [subcategory, setSubcategory] = useState('EMRC Digital Pedagogy');
+  const [gradeLevel, setGradeLevel] = useState('UG / PG Faculty · OU Hyderabad');
   const [language, setLanguage] = useState('English');
-  const [difficulty, setDifficulty] = useState<'Beginner' | 'Intermediate' | 'Advanced'>('Intermediate');
+  const [difficulty, setDifficulty] = useState<Course['difficulty']>('Intermediate');
   const [trainerName, setTrainerName] = useState('Prof. Patrick Anthony');
+  const [trainerTitle, setTrainerTitle] = useState('EMRC Production & Faculty Lead');
+  const [trainerBio, setTrainerBio] = useState(
+    'Master Trainer and curriculum lead at EMRC Osmania University, Hyderabad.'
+  );
+  const [trainerAvatar, setTrainerAvatar] = useState<string>(STITCH_IMAGES.trainerElena);
+  const [trainerTrainedCount, setTrainerTrainedCount] = useState<number>(2140);
   const [thumbnail, setThumbnail] = useState<string>(STITCH_IMAGES.higherEd2047);
+  const [thumbnailUrlInput, setThumbnailUrlInput] = useState('');
+  const [promoYoutubeId, setPromoYoutubeId] = useState<string>('0gWXWQepgK8');
+  const [promoVideoName, setPromoVideoName] = useState('EMRC-OU-Training-Intro.mp4');
+  const [youtubePlaylistUrl, setYoutubePlaylistUrl] = useState(
+    'https://www.youtube.com/@EmrcOsmania/playlists'
+  );
+  const [promoModalOpen, setPromoModalOpen] = useState(false);
 
-  // Step 2
+  // Step 2: Curriculum & Materials
   const [modules, setModules] = useState<CourseModule[]>([
     {
       id: 'mod-wiz-1',
-      title: 'Module 1: Foundations & Rubric Architecture',
+      title: 'Module 1: Core Foundations & Instructional Design',
       lessons: [
         {
           id: 'les-wiz-1',
-          title: '1.1 Single-Point vs. Analytic Rubrics',
+          title: '1.1 Digital Pedagogy Foundations',
           type: 'video',
           duration: '12:30',
           durationMinutes: 13,
           isFreePreview: true,
+          youtubeVideoId: '0QBxWMIfL5g',
+          summary: 'Core video lecture introducing digital teaching practices.',
         },
         {
           id: 'les-wiz-2',
-          title: '1.2 Educator Rubric Blueprint (PDF)',
+          title: '1.2 Educator Handout & Rubric Blueprint (PDF)',
           type: 'pdf',
           duration: 'PDF · 2.4 MB',
           durationMinutes: 10,
           fileSize: '2.4 MB',
+          youtubeVideoId: '0gWXWQepgK8',
+          summary: 'Downloadable rubric checklist and classroom reference guide.',
+        },
+        {
+          id: 'les-wiz-3',
+          title: '1.3 Formative Assessment Checkpoint Quiz',
+          type: 'quiz',
+          duration: '5 questions',
+          durationMinutes: 10,
+          youtubeVideoId: '70Qm8zwO_0w',
+          summary: 'Quick self-assessment to check mastery before moving forward.',
         },
       ],
     },
   ]);
+  const [materials, setMaterials] = useState<CourseMaterial[]>([]);
   const [newLessonTitle, setNewLessonTitle] = useState('');
   const [newLessonType, setNewLessonType] = useState<'video' | 'pdf' | 'quiz'>('video');
+  const [newLessonModuleId, setNewLessonModuleId] = useState('mod-wiz-1');
+  const [newLessonYoutubeUrl, setNewLessonYoutubeUrl] = useState('');
+  const [newMaterialTitle, setNewMaterialTitle] = useState('');
+  const [newMaterialType, setNewMaterialType] = useState<CourseMaterial['fileType']>('PDF');
+  const [newMaterialDesc, setNewMaterialDesc] = useState('');
+  const [previewTarget, setPreviewTarget] = useState<{ moduleId: string; lessonId: string } | null>(
+    null
+  );
 
-  // Step 3
+  // Step 3: Pricing
   const [onlinePrice, setOnlinePrice] = useState(1499);
   const [offlinePrice, setOfflinePrice] = useState(2299);
   const [livePrice, setLivePrice] = useState(3999);
   const [basePrice, setBasePrice] = useState(2999);
-  const [couponCode, setCouponCode] = useState('TEACH2026');
+  const [couponCode, setCouponCode] = useState('OU2026');
 
-  // Step 4
-  const [objectivesText, setObjectivesText] = useState(
-    'Design standards-aligned unit assessments\nBuild tiered student feedback rubrics'
-  );
-  const [audienceText, setAudienceText] = useState(
-    'K–12 classroom teachers and instructional coaches.'
-  );
+  // Step 4: Publishing
+  const [objectivesText, setObjectivesText] = useState('');
+  const [audienceText, setAudienceText] = useState('');
   const [pdHours, setPdHours] = useState(4.0);
+  const [tags, setTags] = useState<('featured' | 'popular' | 'trending')[]>(['featured']);
+  const [publishStatus, setPublishStatus] = useState<CourseStatus>('published');
   const [submittedBanner, setSubmittedBanner] = useState(false);
 
   useEffect(() => {
-    Promise.all([services.categories.getAll(), id ? services.courses.getById(id) : Promise.resolve(undefined)]).then(
-      ([cats, existing]) => {
-        setCategories(cats);
-        if (existing) {
-          setTitle(existing.title);
-          setSubtitle(existing.subtitle);
-          setDescription(existing.description);
-          setCategoryId(existing.categoryId);
-          setSubcategory(existing.subcategory);
-          setLanguage(existing.language);
-          setDifficulty(existing.difficulty);
-          setTrainerName(existing.trainerName);
-          setThumbnail(existing.thumbnail);
-          setModules(existing.modules);
-          setOnlinePrice(existing.pricing.online);
-          setOfflinePrice(existing.pricing.offline);
-          setLivePrice(existing.pricing.live);
-          setBasePrice(existing.pricing.basePrice);
-          setCouponCode(existing.pricing.couponCode || '');
-          setObjectivesText(existing.learningObjectives.join('\n'));
-          setAudienceText(existing.targetAudience.join('\n'));
-          setPdHours(existing.pdHours);
-        }
+    setLoading(true);
+    setNotFound(false);
+    Promise.all([
+      services.categories.getAll(),
+      id ? services.courses.getById(id) : Promise.resolve(undefined),
+    ]).then(([cats, existing]) => {
+      setCategories(cats);
+      if (id && !existing) {
+        setNotFound(true);
         setLoading(false);
+        return;
       }
-    );
+      if (existing) {
+        setTitle(existing.title);
+        setSubtitle(existing.subtitle);
+        setDescription(existing.description);
+        setCategoryId(existing.categoryId);
+        setSubcategory(existing.subcategory);
+        setGradeLevel(existing.gradeLevel);
+        setLanguage(existing.language);
+        setDifficulty(existing.difficulty);
+        setTrainerName(existing.trainerName);
+        setTrainerTitle(existing.trainerTitle);
+        setTrainerBio(existing.trainerBio);
+        setTrainerAvatar(existing.trainerAvatar);
+        setTrainerTrainedCount(existing.trainerTrainedCount);
+        setThumbnail(existing.thumbnail);
+        setPromoVideoName(existing.promoVideoName || 'EMRC-OU-Training.mp4');
+        setYoutubePlaylistUrl(existing.youtubePlaylistUrl || '');
+        setModules(existing.modules.length > 0 ? existing.modules : []);
+        setMaterials(existing.materials || []);
+        if (existing.modules[0]) {
+          setNewLessonModuleId(existing.modules[0].id);
+        }
+        const firstVideo = existing.modules
+          .flatMap((m) => m.lessons)
+          .find((l) => Boolean(l.youtubeVideoId))?.youtubeVideoId;
+        if (firstVideo) {
+          setPromoYoutubeId(firstVideo);
+        }
+        setOnlinePrice(existing.pricing.online);
+        setOfflinePrice(existing.pricing.offline);
+        setLivePrice(existing.pricing.live);
+        setBasePrice(existing.pricing.basePrice);
+        setCouponCode(existing.pricing.couponCode || '');
+        setObjectivesText(existing.learningObjectives.join('\n'));
+        setAudienceText(existing.targetAudience.join('\n'));
+        setPdHours(existing.pdHours);
+        setTags(existing.tags || []);
+        setPublishStatus(existing.status);
+      } else if (cats[0]) {
+        setCategoryId(cats[0].id);
+      }
+      setLoading(false);
+    });
   }, [id]);
 
+  const curriculumStats = useMemo(() => {
+    const allLessons = modules.flatMap((m) => m.lessons);
+    const totalMinutes = allLessons.reduce((sum, l) => sum + (l.durationMinutes || 0), 0);
+    return {
+      moduleCount: modules.length,
+      lessonCount: allLessons.length,
+      videoCount: allLessons.filter((l) => l.type === 'video').length,
+      pdfCount: allLessons.filter((l) => l.type === 'pdf').length,
+      quizCount: allLessons.filter((l) => l.type === 'quiz').length,
+      totalMinutes,
+      durationLabel: totalMinutes > 0 ? formatDurationMinutes(totalMinutes) : `${pdHours}h 00m`,
+    };
+  }, [modules, pdHours]);
+
+  const fallbackVideoId =
+    extractYoutubeId(promoYoutubeId) ||
+    modules.flatMap((m) => m.lessons).find((l) => l.youtubeVideoId)?.youtubeVideoId ||
+    '0gWXWQepgK8';
+
+  const activePreviewLesson = previewTarget
+    ? modules
+        .find((m) => m.id === previewTarget.moduleId)
+        ?.lessons.find((l) => l.id === previewTarget.lessonId) || null
+    : null;
+
+  const applyDescriptionFormat = (wrapperStart: string, wrapperEnd = '', placeholder = 'text') => {
+    const el = descriptionRef.current;
+    if (!el) {
+      setDescription((prev) => `${prev}${prev ? '\n' : ''}${wrapperStart}${placeholder}${wrapperEnd}`);
+      return;
+    }
+    const start = el.selectionStart ?? description.length;
+    const end = el.selectionEnd ?? description.length;
+    const selected = description.slice(start, end) || placeholder;
+    const next =
+      description.slice(0, start) + wrapperStart + selected + wrapperEnd + description.slice(end);
+    setDescription(next);
+    setTimeout(() => {
+      el.focus();
+      el.setSelectionRange(start + wrapperStart.length, start + wrapperStart.length + selected.length);
+    }, 0);
+  };
+
+  const handleLoadSampleTemplate = () => {
+    setTitle('AI-Powered Assessment & Rapid Feedback Loops');
+    setSubtitle('Design standards-aligned exit tickets, rubrics, and differentiated scaffolds.');
+    setDescription(
+      'Equip university and K–12 educators with practical assessment workflows, single-point rubrics, and inclusive feedback routines aligned with EMRC Osmania University standards.'
+    );
+    setObjectivesText(
+      'Design standards-aligned unit assessments\nBuild tiered educator feedback rubrics\nIntegrate rapid formative checks into lectures'
+    );
+    setAudienceText(
+      'University & affiliated college faculty across Telangana\nAcademic coordinators designing digital coursework'
+    );
+    setErrors({});
+    showToast('Sample course template loaded.', 'info');
+  };
+
+  const handleThumbnailUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      showToast('Please select an image smaller than 2 MB.', 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setThumbnail(reader.result);
+        showToast('Custom course thumbnail loaded.');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleApplyThumbnailUrl = () => {
+    const trimmed = thumbnailUrlInput.trim();
+    if (!trimmed) return;
+    const ytId = extractYoutubeId(trimmed);
+    setThumbnail(ytId ? getYoutubeThumbnail(ytId) : trimmed);
+    setThumbnailUrlInput('');
+    showToast('Thumbnail URL applied.');
+  };
+
+  const handleUpdatePreviewLesson = (patch: Partial<CourseLesson>) => {
+    if (!previewTarget) return;
+    setModules((prev) =>
+      prev.map((m) =>
+        m.id === previewTarget.moduleId
+          ? {
+              ...m,
+              lessons: m.lessons.map((l) =>
+                l.id === previewTarget.lessonId ? { ...l, ...patch } : l
+              ),
+            }
+          : m
+      )
+    );
+  };
+
   const handleAddLesson = () => {
-    const label = newLessonTitle.trim() || `1.${(modules[0]?.lessons.length || 0) + 1} Module Checkpoint Quiz`;
+    const targetMod = modules.find((m) => m.id === newLessonModuleId) || modules[0];
+    if (!targetMod) {
+      showToast('Please add a module before adding lessons.', 'error');
+      return;
+    }
+    const itemNum = targetMod.lessons.length + 1;
+    const defaultLabel =
+      newLessonType === 'quiz'
+        ? `${itemNum}. Module Checkpoint Quiz`
+        : newLessonType === 'pdf'
+        ? `${itemNum}. Educator Handout (PDF)`
+        : `${itemNum}. EMRC Training Video`;
+    const label = newLessonTitle.trim() || defaultLabel;
+    const parsedYtId = extractYoutubeId(newLessonYoutubeUrl) || fallbackVideoId;
     const lesson: CourseLesson = {
       id: `les-wiz-${Date.now()}`,
       title: label,
       type: newLessonType,
-      duration: newLessonType === 'quiz' ? '5 questions' : newLessonType === 'pdf' ? 'PDF' : '15:00',
+      duration: newLessonType === 'quiz' ? '5 questions' : newLessonType === 'pdf' ? 'PDF · 1.5 MB' : '15:00',
       durationMinutes: 15,
+      fileSize: newLessonType === 'pdf' ? '1.5 MB' : undefined,
+      youtubeVideoId: parsedYtId,
     };
     setModules((prev) =>
-      prev.map((m, idx) => (idx === 0 ? { ...m, lessons: [...m.lessons, lesson] } : m))
+      prev.map((m) => (m.id === targetMod.id ? { ...m, lessons: [...m.lessons, lesson] } : m))
     );
     setNewLessonTitle('');
-    showToast('Lesson added to curriculum.');
+    setNewLessonYoutubeUrl('');
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.curriculum;
+      return next;
+    });
+    showToast('Lesson added to curriculum. Click it to preview video.');
   };
 
   const handleRemoveLesson = (modId: string, lessonId: string) => {
     setModules((prev) =>
-      prev.map((m) => (m.id === modId ? { ...m, lessons: m.lessons.filter((l) => l.id !== lessonId) } : m))
+      prev.map((m) =>
+        m.id === modId ? { ...m, lessons: m.lessons.filter((l) => l.id !== lessonId) } : m
+      )
+    );
+  };
+
+  const handleMoveLesson = (modId: string, index: number, direction: -1 | 1) => {
+    setModules((prev) =>
+      prev.map((m) => {
+        if (m.id !== modId) return m;
+        const target = index + direction;
+        if (target < 0 || target >= m.lessons.length) return m;
+        const reordered = [...m.lessons];
+        const [moved] = reordered.splice(index, 1);
+        reordered.splice(target, 0, moved);
+        return { ...m, lessons: reordered };
+      })
     );
   };
 
   const handleAddModule = () => {
+    const newId = `mod-wiz-${Date.now()}`;
     setModules((prev) => [
       ...prev,
       {
-        id: `mod-wiz-${Date.now()}`,
+        id: newId,
         title: `Module ${prev.length + 1}: Classroom Implementation`,
         lessons: [],
       },
     ]);
+    setNewLessonModuleId(newId);
+  };
+
+  const handleRenameModule = (modId: string, newTitle: string) => {
+    setModules((prev) => prev.map((m) => (m.id === modId ? { ...m, title: newTitle } : m)));
+  };
+
+  const handleRemoveModule = (modId: string) => {
+    if (modules.length <= 1) {
+      showToast('A course must contain at least one module.', 'error');
+      return;
+    }
+    const nextModules = modules.filter((m) => m.id !== modId);
+    setModules(nextModules);
+    if (newLessonModuleId === modId && nextModules[0]) {
+      setNewLessonModuleId(nextModules[0].id);
+    }
+  };
+
+  const handleAddMaterial = () => {
+    const cleanTitle = newMaterialTitle.trim();
+    if (!cleanTitle) {
+      showToast('Please enter a material file name (e.g., Faculty-Rubric.pdf).', 'error');
+      return;
+    }
+    const mat: CourseMaterial = {
+      id: `mat-wiz-${Date.now()}`,
+      title: cleanTitle,
+      fileType: newMaterialType,
+      size: '1.2 MB',
+      description: newMaterialDesc.trim() || 'Downloadable educator reference resource.',
+    };
+    setMaterials((prev) => [...prev, mat]);
+    setNewMaterialTitle('');
+    setNewMaterialDesc('');
+    showToast('Downloadable resource attached to course.');
+  };
+
+  const handleRemoveMaterial = (matId: string) => {
+    setMaterials((prev) => prev.filter((m) => m.id !== matId));
+  };
+
+  const toggleTag = (tag: 'featured' | 'popular' | 'trending') => {
+    setTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
+  };
+
+  const validateForSave = (targetStatus: CourseStatus): boolean => {
+    const nextErrors: Record<string, string> = {};
+    let firstInvalidStep: 1 | 2 | 3 | 4 | null = null;
+
+    if (!title.trim() || title.trim().length < 3) {
+      nextErrors.title = 'Course title must be at least 3 characters.';
+      firstInvalidStep = 1;
+    }
+    if (!subtitle.trim()) {
+      nextErrors.subtitle = 'Please add a short course subtitle.';
+      firstInvalidStep ??= 1;
+    }
+    if (!description.trim() || description.trim().length < 15) {
+      nextErrors.description = 'Description must be at least 15 characters.';
+      firstInvalidStep ??= 1;
+    }
+    if (!trainerName.trim()) {
+      nextErrors.trainerName = 'Master trainer name is required.';
+      firstInvalidStep ??= 1;
+    }
+
+    if (modules.length === 0) {
+      nextErrors.curriculum = 'Add at least one module to the curriculum.';
+      firstInvalidStep ??= 2;
+    } else if (modules.some((m) => !m.title.trim())) {
+      nextErrors.curriculum = 'Every module must have a title.';
+      firstInvalidStep ??= 2;
+    } else if (targetStatus !== 'draft' && curriculumStats.lessonCount === 0) {
+      nextErrors.curriculum = 'Add at least one video, PDF, or quiz item before publishing.';
+      firstInvalidStep ??= 2;
+    }
+
+    if (onlinePrice < 0 || offlinePrice < 0 || livePrice < 0 || basePrice < 0) {
+      nextErrors.pricing = 'Pricing values cannot be negative.';
+      firstInvalidStep ??= 3;
+    }
+    if (pdHours < 0.5) {
+      nextErrors.pdHours = 'PD hours must be at least 0.5.';
+      firstInvalidStep ??= 3;
+    }
+
+    const parsedObjectives = objectivesText
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (targetStatus !== 'draft' && parsedObjectives.length === 0) {
+      nextErrors.objectives = 'Add at least one learning objective before publishing.';
+      firstInvalidStep ??= 4;
+    }
+
+    setErrors(nextErrors);
+    if (firstInvalidStep !== null) {
+      setStep(firstInvalidStep);
+      const firstMessage = Object.values(nextErrors)[0];
+      showToast(firstMessage, 'error');
+      return false;
+    }
+    return true;
   };
 
   const persistCourse = async (status: CourseStatus) => {
-    if (!title.trim()) {
-      showToast('Course title is required.', 'error');
-      setStep(1);
-      return;
-    }
+    if (saving || !validateForSave(status)) return;
 
-    const cat = categories.find((c) => c.id === categoryId);
-    const payload = {
-      title: title.trim(),
-      subtitle: subtitle.trim(),
-      description: description.trim(),
-      categoryId,
-      categoryName: cat?.name || 'EdTech & AI',
-      subcategory,
-      trainerName,
-      trainerTitle: 'Curriculum & EdTech Lead',
-      trainerBio: 'Master Trainer at OU Learning Hub.',
-      trainerAvatar: STITCH_IMAGES.trainerElena,
-      trainerTrainedCount: 2140,
-      thumbnail,
-      promoVideoName: 'intro-training.mp4 (2m 15s)',
-      durationLabel: `${pdHours}h 00m`,
-      gradeLevel: 'Grades K–12',
-      language,
-      difficulty,
-      pdHours: Number(pdHours) || 4,
-      status,
-      tags: ['featured'] as ('featured' | 'popular' | 'trending')[],
-      badgeLabel: 'Online · Offline · Live',
-      badgeTone: 'primary' as const,
-      pricing: {
-        online: Number(onlinePrice) || 1499,
-        offline: Number(offlinePrice) || 2299,
-        live: Number(livePrice) || 3999,
-        basePrice: Number(basePrice) || 2999,
-        couponCode: couponCode.trim() || undefined,
-      },
-      learningObjectives: objectivesText.split('\n').map((s) => s.trim()).filter(Boolean),
-      targetAudience: audienceText.split('\n').map((s) => s.trim()).filter(Boolean),
-      modules,
-      materials: [],
-    };
+    setSaving(true);
+    try {
+      const cat = categories.find((c) => c.id === categoryId);
+      const parsedObjectives = objectivesText
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const parsedAudience = audienceText
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
 
-    if (isEditing && id) {
-      await services.courses.update(id, payload);
-      showToast(`Saved changes to "${payload.title}" (${status}).`);
-    } else {
-      await services.courses.create(payload);
-      showToast(`Created "${payload.title}" (${status}).`);
-    }
+      const payload = {
+        title: title.trim(),
+        subtitle: subtitle.trim(),
+        description: description.trim(),
+        categoryId,
+        categoryName: cat?.name || 'Digital Higher Ed',
+        subcategory: subcategory.trim() || 'EMRC Digital Pedagogy',
+        trainerName: trainerName.trim(),
+        trainerTitle: trainerTitle.trim() || 'EMRC Faculty Lead',
+        trainerBio: trainerBio.trim() || 'Master Trainer at OU Learning Hub.',
+        trainerAvatar: trainerAvatar || STITCH_IMAGES.trainerElena,
+        trainerTrainedCount,
+        thumbnail: thumbnail || STITCH_IMAGES.higherEd2047,
+        promoVideoName: promoVideoName.trim() || `promo-${extractYoutubeId(promoYoutubeId) || 'emrc'}.mp4`,
+        youtubePlaylistUrl: youtubePlaylistUrl.trim() || undefined,
+        durationLabel: curriculumStats.durationLabel,
+        gradeLevel: gradeLevel.trim() || 'UG / PG Faculty · OU Hyderabad',
+        language,
+        difficulty,
+        pdHours: Number(pdHours) || 4,
+        status,
+        tags,
+        badgeLabel:
+          status === 'draft'
+            ? 'Draft'
+            : status === 'pending'
+            ? 'Pending Review'
+            : 'Online · Offline · Live',
+        badgeTone:
+          status === 'pending' ? ('secondary' as const) : ('primary' as const),
+        pricing: {
+          online: Number(onlinePrice) || 0,
+          offline: Number(offlinePrice) || 0,
+          live: Number(livePrice) || 0,
+          basePrice: Math.max(Number(basePrice) || 0, Number(onlinePrice) || 0),
+          couponCode: couponCode.trim() || undefined,
+        },
+        learningObjectives:
+          parsedObjectives.length > 0
+            ? parsedObjectives
+            : ['Apply EMRC instructional strategies in university classrooms'],
+        targetAudience:
+          parsedAudience.length > 0
+            ? parsedAudience
+            : ['University & affiliated college educators'],
+        modules,
+        materials,
+      };
 
-    if (status === 'published') {
-      setSubmittedBanner(true);
-      setTimeout(() => navigate('/admin/courses'), 900);
-    } else {
-      navigate('/admin/courses');
+      if (isEditing && id) {
+        await services.courses.update(id, payload);
+        showToast(`Saved changes to "${payload.title}" (${status}).`);
+      } else {
+        await services.courses.create(payload);
+        showToast(`Created "${payload.title}" (${status}).`);
+      }
+
+      if (status === 'published') {
+        setSubmittedBanner(true);
+        setTimeout(() => navigate('/admin/courses'), 750);
+      } else {
+        navigate('/admin/courses');
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to save course.', 'error');
+    } finally {
+      setSaving(false);
     }
   };
 
   if (loading) {
     return <LoadingState label="Loading Course Studio..." />;
+  }
+
+  if (notFound) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-light-surface p-6">
+        <div className="max-w-md w-full">
+          <EmptyState
+            title="Training Course Not Found"
+            description="The course you tried to edit could not be located in your catalog."
+            action={
+              <Link
+                to="/admin/courses"
+                className="inline-flex items-center gap-2 rounded bg-light-primary px-4 py-2 font-label text-label-lg text-light-on-primary"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back to Courses</span>
+              </Link>
+            }
+          />
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -240,13 +625,14 @@ export const AdminCourseWizardPage: React.FC = () => {
               {isEditing ? 'Edit Course Studio' : 'New Course Studio'}
             </h1>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
+              disabled={saving}
               onClick={() => persistCourse('draft')}
-              className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 sm:px-4 py-1.5 sm:py-2 font-label text-label-md sm:text-label-lg text-light-on-surface hover:bg-light-surface-container-low transition-colors"
+              className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 sm:px-4 py-1.5 sm:py-2 font-label text-label-md sm:text-label-lg text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-50 transition-colors"
             >
-              Save Draft
+              {saving ? 'Saving...' : 'Save Draft'}
             </button>
           </div>
         </div>
@@ -306,62 +692,119 @@ export const AdminCourseWizardPage: React.FC = () => {
         {/* Step 1: Basic Information */}
         {step === 1 && (
           <section className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-6 lg:p-8 shadow-sm flex flex-col gap-6">
-            <div>
-              <h2 className="font-headline text-headline-md text-light-on-surface">
-                Step 1: Basic Information
-              </h2>
-              <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-                Define your training title, track, difficulty, and promotional media.
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="font-headline text-headline-md text-light-on-surface">
+                  Step 1: Basic Information
+                </h2>
+                <p className="font-body text-body-md text-light-on-surface-variant mt-1">
+                  Define your training title, track, difficulty, and promotional media.
+                </p>
+              </div>
+              {!isEditing && (
+                <button
+                  type="button"
+                  onClick={handleLoadSampleTemplate}
+                  className="inline-flex items-center gap-1.5 rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 font-label text-label-md text-light-primary hover:border-light-primary w-fit"
+                >
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  <span>Load Sample Template</span>
+                </button>
+              )}
             </div>
 
             <div className="grid grid-cols-1 gap-5">
               <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-lg text-light-on-surface">Course Title</span>
+                <span className="font-label text-label-lg text-light-on-surface">Course Title *</span>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+                  placeholder="e.g., AI-Powered Assessment & Rapid Feedback Loops"
+                  className={`w-full rounded border px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:outline-none ${
+                    errors.title
+                      ? 'border-light-error bg-light-error-container/20'
+                      : 'border-light-outline-variant bg-light-surface-container-lowest focus:border-light-primary'
+                  }`}
                 />
+                {errors.title && (
+                  <span className="font-body text-body-sm text-light-error">{errors.title}</span>
+                )}
               </label>
 
               <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-lg text-light-on-surface">Subtitle</span>
+                <span className="font-label text-label-lg text-light-on-surface">Subtitle *</span>
                 <input
                   type="text"
                   value={subtitle}
                   onChange={(e) => setSubtitle(e.target.value)}
-                  className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+                  placeholder="Concise one-line overview of what teachers will achieve"
+                  className={`w-full rounded border px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:outline-none ${
+                    errors.subtitle
+                      ? 'border-light-error bg-light-error-container/20'
+                      : 'border-light-outline-variant bg-light-surface-container-lowest focus:border-light-primary'
+                  }`}
                 />
+                {errors.subtitle && (
+                  <span className="font-body text-body-sm text-light-error">{errors.subtitle}</span>
+                )}
               </label>
 
               <div className="flex flex-col gap-1.5">
                 <span className="font-label text-label-lg text-light-on-surface">
-                  Course Description
+                  Course Description *
                 </span>
-                <div className="rounded border border-light-outline-variant overflow-hidden">
+                <div
+                  className={`rounded border overflow-hidden ${
+                    errors.description ? 'border-light-error' : 'border-light-outline-variant'
+                  }`}
+                >
                   <div className="flex items-center gap-2 border-b border-light-surface-container bg-light-surface-container-low px-3 py-2 text-light-on-surface-variant">
-                    <button type="button" className="rounded p-1 hover:bg-light-surface-container" aria-label="Bold">
+                    <button
+                      type="button"
+                      onClick={() => applyDescriptionFormat('**', '**', 'bold text')}
+                      className="rounded p-1 hover:bg-light-surface-container"
+                      aria-label="Bold"
+                    >
                       <Bold className="h-4 w-4" />
                     </button>
-                    <button type="button" className="rounded p-1 hover:bg-light-surface-container" aria-label="Italic">
+                    <button
+                      type="button"
+                      onClick={() => applyDescriptionFormat('*', '*', 'italic text')}
+                      className="rounded p-1 hover:bg-light-surface-container"
+                      aria-label="Italic"
+                    >
                       <Italic className="h-4 w-4" />
                     </button>
-                    <button type="button" className="rounded p-1 hover:bg-light-surface-container" aria-label="List">
+                    <button
+                      type="button"
+                      onClick={() => applyDescriptionFormat('\n- ', '', 'Key module highlight')}
+                      className="rounded p-1 hover:bg-light-surface-container"
+                      aria-label="List"
+                    >
                       <List className="h-4 w-4" />
                     </button>
-                    <button type="button" className="rounded p-1 hover:bg-light-surface-container" aria-label="Code">
+                    <button
+                      type="button"
+                      onClick={() => applyDescriptionFormat('`', '`', 'code')}
+                      className="rounded p-1 hover:bg-light-surface-container"
+                      aria-label="Code"
+                    >
                       <Code className="h-4 w-4" />
                     </button>
                   </div>
                   <textarea
+                    ref={descriptionRef}
                     rows={4}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Describe the EMRC Osmania University curriculum, teaching methodologies, and classroom outcomes..."
                     className="w-full border-0 bg-light-surface-container-lowest px-3.5 py-3 font-body text-body-md text-light-on-surface focus:ring-0"
                   />
                 </div>
+                {errors.description && (
+                  <span className="font-body text-body-sm text-light-error">{errors.description}</span>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -381,11 +824,12 @@ export const AdminCourseWizardPage: React.FC = () => {
                 </label>
 
                 <label className="flex flex-col gap-1.5">
-                  <span className="font-label text-label-lg text-light-on-surface">Master Trainer</span>
+                  <span className="font-label text-label-lg text-light-on-surface">Subcategory</span>
                   <input
                     type="text"
-                    value={trainerName}
-                    onChange={(e) => setTrainerName(e.target.value)}
+                    value={subcategory}
+                    onChange={(e) => setSubcategory(e.target.value)}
+                    placeholder="e.g., EMRC Faculty Workshop"
                     className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
                   />
                 </label>
@@ -398,8 +842,10 @@ export const AdminCourseWizardPage: React.FC = () => {
                     className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
                   >
                     <option value="English">English</option>
-                    <option value="Spanish">Spanish</option>
-                    <option value="French">French</option>
+                    <option value="Telugu">Telugu</option>
+                    <option value="Hindi">Hindi</option>
+                    <option value="Urdu">Urdu</option>
+                    <option value="English & Telugu">English &amp; Telugu</option>
                   </select>
                 </label>
 
@@ -417,52 +863,135 @@ export const AdminCourseWizardPage: React.FC = () => {
                 </label>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
-                <div className="rounded-md border border-dashed border-light-outline-variant bg-light-surface p-5 flex items-center gap-4">
-                  <SafeImage
-                    src={thumbnail}
-                    alt="Course thumbnail"
-                    className="h-20 w-32 rounded object-cover shrink-0"
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-lg text-light-on-surface">Master Trainer *</span>
+                  <input
+                    type="text"
+                    value={trainerName}
+                    onChange={(e) => setTrainerName(e.target.value)}
+                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
                   />
-                  <div>
-                    <p className="font-label text-label-lg text-light-on-surface">Course Thumbnail</p>
-                    <p className="font-body text-body-sm text-light-on-surface-variant">
-                      1280×720 JPG/PNG ready
-                    </p>
+                  {errors.trainerName && (
+                    <span className="font-body text-body-sm text-light-error">{errors.trainerName}</span>
+                  )}
+                </label>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-lg text-light-on-surface">Trainer Role / Dept.</span>
+                  <input
+                    type="text"
+                    value={trainerTitle}
+                    onChange={(e) => setTrainerTitle(e.target.value)}
+                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-lg text-light-on-surface">Target Faculty Level</span>
+                  <input
+                    type="text"
+                    value={gradeLevel}
+                    onChange={(e) => setGradeLevel(e.target.value)}
+                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+                <div className="rounded-md border border-dashed border-light-outline-variant bg-light-surface p-5 flex flex-col gap-3">
+                  <div className="flex items-center gap-4">
+                    <SafeImage
+                      src={thumbnail}
+                      alt="Course thumbnail"
+                      className="h-20 w-32 rounded object-cover shrink-0 border border-light-surface-container"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-label text-label-lg text-light-on-surface">Course Thumbnail</p>
+                      <p className="font-body text-body-sm text-light-on-surface-variant">
+                        Upload JPG/PNG or cycle EMRC presets
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-3">
+                        <label className="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline cursor-pointer">
+                          <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Upload Image</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleThumbnailUpload}
+                            className="hidden"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const idx = THUMBNAIL_PRESETS.indexOf(thumbnail);
+                            setThumbnail(THUMBNAIL_PRESETS[(idx + 1) % THUMBNAIL_PRESETS.length]);
+                          }}
+                          className="font-label text-label-md text-light-on-surface-variant hover:text-light-primary"
+                        >
+                          Cycle Preset
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={thumbnailUrlInput}
+                      onChange={(e) => setThumbnailUrlInput(e.target.value)}
+                      placeholder="Paste thumbnail URL or YouTube link..."
+                      className="flex-1 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 font-body text-body-sm text-light-on-surface"
+                    />
                     <button
                       type="button"
-                      onClick={() => {
-                        setThumbnail((prev) =>
-                          prev === STITCH_IMAGES.higherEd2047
-                            ? STITCH_IMAGES.climateChange
-                            : STITCH_IMAGES.higherEd2047
-                        );
-                        showToast('Thumbnail preview updated.');
-                      }}
-                      className="mt-2 font-label text-label-md text-light-primary hover:underline"
+                      onClick={handleApplyThumbnailUrl}
+                      className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 font-label text-label-sm text-light-on-surface hover:border-light-primary"
                     >
-                      Cycle Cover Image
+                      Apply
                     </button>
                   </div>
                 </div>
 
-                <div className="rounded-md border border-dashed border-light-outline-variant bg-light-surface p-5 flex items-center gap-4">
-                  <span className="inline-flex h-20 w-32 items-center justify-center rounded bg-light-primary-container text-light-primary shrink-0">
-                    <Film className="h-7 w-7" />
-                  </span>
-                  <div>
-                    <p className="font-label text-label-lg text-light-on-surface">Promotional Video</p>
-                    <p className="font-body text-body-sm text-light-on-surface-variant">
-                      intro-training.mp4 (2m 15s)
-                    </p>
+                <div className="rounded-md border border-dashed border-light-outline-variant bg-light-surface p-5 flex flex-col justify-between gap-3">
+                  <div className="flex items-center gap-4">
                     <button
                       type="button"
-                      onClick={() => showToast('Demo video verified for streaming.', 'info')}
-                      className="mt-2 font-label text-label-md text-light-primary hover:underline"
+                      onClick={() => setPromoModalOpen(true)}
+                      aria-label="Preview promotional video"
+                      className="relative h-20 w-32 rounded overflow-hidden shrink-0 group border border-light-surface-container"
                     >
-                      Upload New Video
+                      <SafeImage
+                        src={getYoutubeThumbnail(extractYoutubeId(promoYoutubeId) || '0gWXWQepgK8')}
+                        alt="Promotional video preview"
+                        className="h-full w-full object-cover"
+                      />
+                      <span className="absolute inset-0 flex items-center justify-center bg-light-inverse-surface/40 text-light-on-primary group-hover:bg-light-inverse-surface/55 transition-colors">
+                        <Play className="h-6 w-6 fill-current" />
+                      </span>
                     </button>
+                    <div className="min-w-0">
+                      <p className="font-label text-label-lg text-light-on-surface">Promotional Video</p>
+                      <p className="font-body text-body-sm text-light-on-surface-variant truncate">
+                        YouTube ID: {extractYoutubeId(promoYoutubeId) || '0gWXWQepgK8'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setPromoModalOpen(true)}
+                        className="mt-2 font-label text-label-md text-light-primary hover:underline"
+                      >
+                        Play &amp; Change Promo Video
+                      </button>
+                    </div>
                   </div>
+                  <input
+                    type="text"
+                    value={youtubePlaylistUrl}
+                    onChange={(e) => setYoutubePlaylistUrl(e.target.value)}
+                    placeholder="Optional @EmrcOsmania Playlist URL..."
+                    aria-label="EMRC YouTube Playlist URL"
+                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 font-mono text-mono-md text-light-on-surface"
+                  />
                 </div>
               </div>
             </div>
@@ -478,7 +1007,7 @@ export const AdminCourseWizardPage: React.FC = () => {
                   Step 2: Curriculum Builder
                 </h2>
                 <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-                  Organize modules, attach training videos, PDFs, quizzes, and mark free previews.
+                  Organize modules, attach training videos, PDFs, or quizzes, and click any item to preview video.
                 </p>
               </div>
               <button
@@ -491,85 +1020,259 @@ export const AdminCourseWizardPage: React.FC = () => {
               </button>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 rounded-md border border-light-surface-container bg-light-surface p-4">
+            {errors.curriculum && (
+              <div className="rounded border border-light-error bg-light-error-container px-4 py-3 font-body text-body-sm text-light-on-error-container">
+                {errors.curriculum}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 rounded-md border border-light-surface-container bg-light-surface p-4">
               <input
                 type="text"
                 value={newLessonTitle}
                 onChange={(e) => setNewLessonTitle(e.target.value)}
                 placeholder="New lesson title (e.g., 1.3 Classroom Observation Checklist)"
-                className="flex-1 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2 font-body text-body-md text-light-on-surface"
+                className="lg:col-span-4 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2 font-body text-body-md text-light-on-surface"
               />
+              <select
+                value={newLessonModuleId}
+                onChange={(e) => setNewLessonModuleId(e.target.value)}
+                aria-label="Target module"
+                className="lg:col-span-3 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-md text-light-on-surface"
+              >
+                {modules.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.title || 'Untitled Module'}
+                  </option>
+                ))}
+              </select>
               <select
                 value={newLessonType}
                 onChange={(e) => setNewLessonType(e.target.value as 'video' | 'pdf' | 'quiz')}
-                className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-md text-light-on-surface"
+                aria-label="Lesson type"
+                className="lg:col-span-2 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-md text-light-on-surface"
               >
                 <option value="video">Video Lesson</option>
                 <option value="pdf">PDF Handout</option>
                 <option value="quiz">Checkpoint Quiz</option>
               </select>
+              <input
+                type="text"
+                value={newLessonYoutubeUrl}
+                onChange={(e) => setNewLessonYoutubeUrl(e.target.value)}
+                placeholder="YouTube URL / ID"
+                aria-label="YouTube Video URL or ID"
+                className="lg:col-span-2 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-mono text-mono-md text-light-on-surface"
+              />
               <button
                 type="button"
                 onClick={handleAddLesson}
-                className="inline-flex items-center justify-center gap-2 rounded bg-light-primary px-4 py-2 font-label text-label-lg text-light-on-primary hover:bg-primary-800"
+                className="lg:col-span-1 inline-flex items-center justify-center gap-1.5 rounded bg-light-primary px-3 py-2 font-label text-label-lg text-light-on-primary hover:bg-primary-800"
               >
                 <Plus className="h-4 w-4" />
-                <span>Add Lesson</span>
+                <span className="lg:hidden">Add Lesson</span>
+                <span className="hidden lg:inline">Add</span>
               </button>
             </div>
 
             {modules.map((mod) => (
               <div
                 key={mod.id}
-                className="rounded-md border border-light-surface-container bg-light-surface p-5 flex flex-col gap-3"
+                className="rounded-md border border-light-surface-container bg-light-surface p-4 sm:p-5 flex flex-col gap-3"
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-title text-title-md text-light-on-surface">{mod.title}</span>
-                  <span className="font-body text-body-sm text-light-on-surface-variant">
-                    {mod.lessons.length} items
-                  </span>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <input
+                    type="text"
+                    value={mod.title}
+                    onChange={(e) => handleRenameModule(mod.id, e.target.value)}
+                    aria-label="Module title"
+                    className="flex-1 rounded border border-transparent hover:border-light-outline-variant focus:border-light-primary bg-transparent focus:bg-light-surface-container-lowest px-2 py-1 font-title text-title-md text-light-on-surface focus:outline-none"
+                  />
+                  <div className="flex items-center gap-3 shrink-0 px-2 sm:px-0">
+                    <span className="font-body text-body-sm text-light-on-surface-variant">
+                      {mod.lessons.length} items · Click item to play video
+                    </span>
+                    {modules.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveModule(mod.id)}
+                        aria-label={`Delete module ${mod.title}`}
+                        className="text-light-outline hover:text-light-error"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
-                <div className="flex flex-col gap-2.5">
-                  {mod.lessons.map((lesson) => (
-                    <div
-                      key={lesson.id}
-                      className="flex items-center justify-between gap-3 rounded border border-light-surface-container bg-light-surface-container-lowest px-4 py-3"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <GripVertical className="h-4 w-4 text-light-outline shrink-0" />
-                        {lesson.type === 'pdf' ? (
-                          <FileText className="h-4 w-4 text-light-secondary shrink-0" />
-                        ) : lesson.type === 'quiz' ? (
-                          <HelpCircle className="h-4 w-4 text-light-primary shrink-0" />
-                        ) : (
-                          <PlayCircle className="h-4 w-4 text-light-primary shrink-0" />
-                        )}
-                        <span className="font-body text-body-md text-light-on-surface truncate">
-                          {lesson.title}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3 shrink-0">
-                        {lesson.isFreePreview && (
-                          <span className="rounded-full bg-light-primary-container px-2.5 py-0.5 font-label text-label-md text-light-on-primary-container">
-                            Free Preview
+                {mod.lessons.length === 0 ? (
+                  <p className="rounded border border-dashed border-light-outline-variant bg-light-surface-container-lowest px-4 py-4 text-center font-body text-body-sm text-light-outline">
+                    No items in this module yet. Use the bar above to add a Video, PDF, or Quiz.
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-2.5">
+                    {mod.lessons.map((lesson, idx) => (
+                      <div
+                        key={lesson.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setPreviewTarget({ moduleId: mod.id, lessonId: lesson.id })}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setPreviewTarget({ moduleId: mod.id, lessonId: lesson.id });
+                          }
+                        }}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 rounded border border-light-surface-container bg-light-surface-container-lowest px-4 py-3 cursor-pointer hover:border-light-primary hover:bg-light-primary-container/10 transition-colors"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <GripVertical className="h-4 w-4 text-light-outline shrink-0" />
+                          {lesson.type === 'pdf' ? (
+                            <FileText className="h-4 w-4 text-light-secondary shrink-0" />
+                          ) : lesson.type === 'quiz' ? (
+                            <HelpCircle className="h-4 w-4 text-light-primary shrink-0" />
+                          ) : (
+                            <PlayCircle className="h-4 w-4 text-light-primary shrink-0" />
+                          )}
+                          <span className="font-body text-body-md text-light-on-surface truncate">
+                            {lesson.title}
                           </span>
-                        )}
-                        <span className="font-mono text-mono-md text-light-outline">{lesson.duration}</span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveLesson(mod.id, lesson.id)}
-                          aria-label={`Remove ${lesson.title}`}
-                          className="text-light-outline hover:text-light-error"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        </div>
+                        <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 flex-wrap">
+                          {lesson.isFreePreview && (
+                            <span className="rounded-full bg-light-primary-container px-2.5 py-0.5 font-label text-label-md text-light-on-primary-container">
+                              Free Preview
+                            </span>
+                          )}
+                          <span className="inline-flex items-center gap-1 rounded bg-light-surface px-2.5 py-1 font-label text-label-sm text-light-primary border border-light-surface-container">
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>
+                              {lesson.type === 'video'
+                                ? 'Watch Video'
+                                : lesson.type === 'quiz'
+                                ? 'Quiz & Video'
+                                : 'PDF & Video'}
+                            </span>
+                          </span>
+                          <span className="font-mono text-mono-md text-light-outline">{lesson.duration}</span>
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleMoveLesson(mod.id, idx, -1);
+                            }}
+                            aria-label="Move item up"
+                            className="text-light-outline hover:text-light-primary disabled:opacity-30"
+                          >
+                            <ArrowUp className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === mod.lessons.length - 1}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleMoveLesson(mod.id, idx, 1);
+                            }}
+                            aria-label="Move item down"
+                            className="text-light-outline hover:text-light-primary disabled:opacity-30"
+                          >
+                            <ArrowDown className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRemoveLesson(mod.id, lesson.id);
+                            }}
+                            aria-label={`Remove ${lesson.title}`}
+                            className="text-light-outline hover:text-light-error"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {/* Downloadable Course Materials */}
+            <div className="rounded-md border border-light-surface-container bg-light-surface p-5 flex flex-col gap-4">
+              <div>
+                <h3 className="font-title text-title-md text-light-on-surface">
+                  Downloadable Lesson Plans &amp; Handouts ({materials.length})
+                </h3>
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  Resources displayed in the Course Player &ldquo;Lesson Plans&rdquo; tab.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <input
+                  type="text"
+                  value={newMaterialTitle}
+                  onChange={(e) => setNewMaterialTitle(e.target.value)}
+                  placeholder="File name (e.g., Rubric-Checklist.pdf)"
+                  className="sm:col-span-4 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm"
+                />
+                <select
+                  value={newMaterialType}
+                  onChange={(e) => setNewMaterialType(e.target.value as CourseMaterial['fileType'])}
+                  aria-label="Resource file type"
+                  className="sm:col-span-2 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm"
+                >
+                  <option value="PDF">PDF</option>
+                  <option value="DOCX">DOCX</option>
+                  <option value="PPTX">PPTX</option>
+                  <option value="ZIP">ZIP</option>
+                </select>
+                <input
+                  type="text"
+                  value={newMaterialDesc}
+                  onChange={(e) => setNewMaterialDesc(e.target.value)}
+                  placeholder="Short resource description..."
+                  className="sm:col-span-4 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddMaterial}
+                  className="sm:col-span-2 rounded border border-light-primary bg-light-surface-container-lowest px-3 py-2 font-label text-label-md text-light-primary hover:bg-light-primary hover:text-light-on-primary transition-colors"
+                >
+                  Add File
+                </button>
+              </div>
+              {materials.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  {materials.map((mat) => (
+                    <div
+                      key={mat.id}
+                      className="flex items-center justify-between gap-3 rounded border border-light-surface-container bg-light-surface-container-lowest px-3.5 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-label text-label-md text-light-on-surface truncate">
+                          {mat.title}{' '}
+                          <span className="font-mono text-mono-md text-light-outline">
+                            ({mat.fileType} · {mat.size})
+                          </span>
+                        </p>
+                        <p className="font-body text-body-sm text-light-on-surface-variant truncate">
+                          {mat.description}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveMaterial(mat.id)}
+                        aria-label={`Remove ${mat.title}`}
+                        className="text-light-outline hover:text-light-error shrink-0"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
                   ))}
                 </div>
-              </div>
-            ))}
+              )}
+            </div>
           </section>
         )}
 
@@ -584,6 +1287,12 @@ export const AdminCourseWizardPage: React.FC = () => {
                 Configure Online streaming, Offline download, Live workshop pricing, and promo codes.
               </p>
             </div>
+
+            {errors.pricing && (
+              <div className="rounded border border-light-error bg-light-error-container px-4 py-3 font-body text-body-sm text-light-on-error-container">
+                {errors.pricing}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               <label className="flex flex-col gap-1.5">
@@ -654,6 +1363,9 @@ export const AdminCourseWizardPage: React.FC = () => {
                   onChange={(e) => setPdHours(Number(e.target.value))}
                   className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2.5 font-mono text-mono-md tabular-nums text-light-on-surface focus:border-light-primary focus:outline-none"
                 />
+                {errors.pdHours && (
+                  <span className="font-body text-body-sm text-light-error">{errors.pdHours}</span>
+                )}
               </label>
             </div>
           </section>
@@ -667,21 +1379,29 @@ export const AdminCourseWizardPage: React.FC = () => {
                 Step 4: Review &amp; Publish Training
               </h2>
               <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-                Review learning objectives and publish directly to the Teacher catalog or save as draft.
+                Review learning objectives, catalog tags, and curriculum summary before publishing.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <label className="flex flex-col gap-1.5">
                 <span className="font-label text-label-lg text-light-on-surface">
-                  Learning Objectives (one per line)
+                  Learning Objectives (one per line) *
                 </span>
                 <textarea
                   rows={4}
                   value={objectivesText}
                   onChange={(e) => setObjectivesText(e.target.value)}
-                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+                  placeholder="Design standards-aligned unit assessments&#10;Build tiered educator feedback rubrics"
+                  className={`rounded border px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:outline-none ${
+                    errors.objectives
+                      ? 'border-light-error bg-light-error-container/20'
+                      : 'border-light-outline-variant bg-light-surface-container-lowest focus:border-light-primary'
+                  }`}
                 />
+                {errors.objectives && (
+                  <span className="font-body text-body-sm text-light-error">{errors.objectives}</span>
+                )}
               </label>
               <label className="flex flex-col gap-1.5">
                 <span className="font-label text-label-lg text-light-on-surface">Target Educators</span>
@@ -689,9 +1409,75 @@ export const AdminCourseWizardPage: React.FC = () => {
                   rows={4}
                   value={audienceText}
                   onChange={(e) => setAudienceText(e.target.value)}
+                  placeholder="University & affiliated college faculty&#10;Academic coordinators and mentors"
                   className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
                 />
               </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div className="flex flex-col gap-2">
+                <span className="font-label text-label-lg text-light-on-surface">Storefront Visibility Tags</span>
+                <div className="flex flex-wrap gap-2">
+                  {(['featured', 'popular', 'trending'] as const).map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => toggleTag(tag)}
+                      className={`rounded-full px-3.5 py-1.5 font-label text-label-md capitalize transition-colors ${
+                        tags.includes(tag)
+                          ? 'bg-light-primary text-light-on-primary'
+                          : 'border border-light-outline-variant bg-light-surface text-light-on-surface-variant'
+                      }`}
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-label text-label-lg text-light-on-surface">Target Workflow Status</span>
+                <select
+                  value={publishStatus}
+                  onChange={(e) => setPublishStatus(e.target.value as CourseStatus)}
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+                >
+                  <option value="published">Published (Live in Teacher Catalog)</option>
+                  <option value="pending">Pending Review</option>
+                  <option value="draft">Draft (Admin Only)</option>
+                </select>
+              </label>
+            </div>
+
+            {/* Pre-Publish Readiness Summary */}
+            <div className="rounded-md border border-light-surface-container bg-light-surface p-4 grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div>
+                <p className="font-label text-label-sm text-light-outline">Course Title</p>
+                <p className="font-title text-title-sm text-light-on-surface truncate">
+                  {title.trim() || 'Untitled Course'}
+                </p>
+              </div>
+              <div>
+                <p className="font-label text-label-sm text-light-outline">Curriculum Breakdown</p>
+                <p className="font-body text-body-sm text-light-on-surface">
+                  {curriculumStats.videoCount} Videos · {curriculumStats.pdfCount} PDFs ·{' '}
+                  {curriculumStats.quizCount} Quizzes
+                </p>
+              </div>
+              <div>
+                <p className="font-label text-label-sm text-light-outline">Total Duration</p>
+                <p className="font-mono text-mono-md text-light-on-surface">
+                  {curriculumStats.durationLabel} · {pdHours} PD hrs
+                </p>
+              </div>
+              <div>
+                <p className="font-label text-label-sm text-light-outline">Pricing Tiers</p>
+                <p className="font-mono text-mono-md text-light-primary">
+                  {formatCurrency(onlinePrice)} / {formatCurrency(offlinePrice)} /{' '}
+                  {formatCurrency(livePrice)}
+                </p>
+              </div>
             </div>
 
             {submittedBanner && (
@@ -703,21 +1489,29 @@ export const AdminCourseWizardPage: React.FC = () => {
               </div>
             )}
 
-            <div className="flex justify-end gap-3">
+            <div className="flex flex-wrap justify-end gap-3">
               <button
                 type="button"
+                disabled={saving}
                 onClick={() => persistCourse('draft')}
-                className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-5 py-2.5 font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low"
+                className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-5 py-2.5 font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-50"
               >
                 Save as Draft
               </button>
               <button
                 type="button"
-                onClick={() => persistCourse('published')}
-                className="inline-flex items-center gap-2 rounded bg-light-primary px-6 py-2.5 font-label text-label-lg text-light-on-primary shadow-sm hover:bg-primary-800 transition-colors"
+                disabled={saving}
+                onClick={() => persistCourse(publishStatus === 'draft' ? 'published' : publishStatus)}
+                className="inline-flex items-center gap-2 rounded bg-light-primary px-6 py-2.5 font-label text-label-lg text-light-on-primary shadow-sm hover:bg-primary-800 disabled:opacity-50 transition-colors"
               >
                 <Send className="h-4 w-4" />
-                <span>{isEditing ? 'Update & Publish' : 'Publish to Teacher Catalog'}</span>
+                <span>
+                  {saving
+                    ? 'Saving...'
+                    : isEditing
+                    ? 'Update & Publish'
+                    : 'Publish to Teacher Catalog'}
+                </span>
               </button>
             </div>
           </section>
@@ -744,6 +1538,60 @@ export const AdminCourseWizardPage: React.FC = () => {
           )}
         </div>
       </main>
+
+      <CurriculumItemPreviewModal
+        open={Boolean(activePreviewLesson)}
+        onClose={() => setPreviewTarget(null)}
+        lesson={activePreviewLesson}
+        courseTitle={title}
+        fallbackVideoId={fallbackVideoId}
+        onUpdateLesson={handleUpdatePreviewLesson}
+      />
+
+      <Modal
+        open={promoModalOpen}
+        onClose={() => setPromoModalOpen(false)}
+        title="Promotional Video Preview"
+        subtitle={title || 'Course Promo Video'}
+        maxWidthClass="max-w-3xl"
+      >
+        <div className="flex flex-col gap-4">
+          <div className="aspect-video w-full overflow-hidden rounded-md border border-light-surface-container bg-dark-surface-container-lowest">
+            <iframe
+              key={extractYoutubeId(promoYoutubeId) || '0gWXWQepgK8'}
+              src={`https://www.youtube.com/embed/${extractYoutubeId(promoYoutubeId) || '0gWXWQepgK8'}?autoplay=1&rel=0`}
+              title="Course Promotional Video"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              className="h-full w-full border-0"
+            />
+          </div>
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-label-md text-light-on-surface">
+              Promotional YouTube Video URL or ID
+            </span>
+            <input
+              type="text"
+              value={promoYoutubeId}
+              onChange={(e) => {
+                const parsed = extractYoutubeId(e.target.value);
+                setPromoYoutubeId(parsed || e.target.value);
+              }}
+              placeholder="e.g., 0gWXWQepgK8 or https://www.youtube.com/watch?v=..."
+              className="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2 font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:outline-none"
+            />
+          </label>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setPromoModalOpen(false)}
+              className="rounded bg-light-primary px-4 py-2 font-label text-label-lg text-light-on-primary hover:bg-primary-800"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

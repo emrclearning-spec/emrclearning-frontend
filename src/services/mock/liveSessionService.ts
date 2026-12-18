@@ -17,10 +17,27 @@ export const mockLiveSessionService = {
       id: `live-${Date.now()}`,
       bookedTeacherIds: [],
       trainerAvatar: STITCH_IMAGES.trainerElena,
-      meetingRoomCode: `LH-${Math.floor(1000 + Math.random() * 9000)}`,
+      meetingRoomCode: `OU-EMRC-${Math.floor(1000 + Math.random() * 9000)}`,
+      streamPlatform: input.streamPlatform || 'OU Live Room',
+      youtubeVideoId: input.youtubeVideoId || '0gWXWQepgK8',
     };
     writeStorage(STORAGE_KEYS.LIVE_SESSIONS, [created, ...all]);
     return created;
+  },
+
+  async update(sessionId: string, patch: Partial<LiveSession>): Promise<LiveSession> {
+    const all = await this.getAll();
+    let updated: LiveSession | undefined;
+    const next = all.map((s) => {
+      if (s.id === sessionId) {
+        updated = { ...s, ...patch };
+        return updated;
+      }
+      return s;
+    });
+    if (!updated) throw new Error('Live session not found');
+    writeStorage(STORAGE_KEYS.LIVE_SESSIONS, next);
+    return updated;
   },
 
   async toggleBooking(sessionId: string, teacherId: string): Promise<LiveSession> {

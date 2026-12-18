@@ -148,6 +148,9 @@ export interface LiveSession {
   bookedTeacherIds: string[];
   seatPrice: number;
   meetingRoomCode: string;
+  youtubeVideoId?: string;
+  streamPlatform?: 'OU Live Room' | 'YouTube Live' | 'Zoom / Google Meet';
+  meetingUrl?: string;
   status: 'upcoming' | 'live' | 'completed';
 }
 

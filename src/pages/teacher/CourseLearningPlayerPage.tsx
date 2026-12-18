@@ -15,7 +15,7 @@ import {
   SkipForward,
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
-import { EMRC_CHANNEL_URL, getYoutubeThumbnail, OU_MOOCS_URL } from '../../assets/images';
+import { EMRC_CHANNEL_URL, getYoutubeThumbnail } from '../../assets/images';
 import { LoadingState } from '../../components/ui/LoadingState';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { useAuth } from '../../context/AuthContext';
@@ -495,16 +495,6 @@ export const CourseLearningPlayerPage: React.FC = () => {
                   >
                     <ExternalLink className="h-4 w-4" />
                     <span>EMRC Osmania Playlist (@EmrcOsmania)</span>
-                  </a>
-
-                  <a
-                    href={OU_MOOCS_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 rounded border border-light-outline-variant bg-light-surface px-4 py-2.5 font-label text-label-md text-light-on-surface-variant hover:border-light-primary hover:text-light-primary transition-colors"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                    <span>OU SWAYAM MOOCs</span>
                   </a>
                 </div>
               </div>

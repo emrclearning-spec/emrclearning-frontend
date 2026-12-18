@@ -16,7 +16,7 @@ import {
   Star,
 } from 'lucide-react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { EMRC_CHANNEL_URL, OU_MOOCS_URL } from '../../assets/images';
+import { EMRC_CHANNEL_URL } from '../../assets/images';
 import { LoadingState } from '../../components/ui/LoadingState';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { useAuth } from '../../context/AuthContext';
@@ -197,14 +197,6 @@ export const CourseDetailsPage: React.FC = () => {
                 className="inline-flex items-center gap-1.5 font-label text-label-md text-light-primary hover:underline"
               >
                 <ExternalLink className="h-4 w-4" /> @EmrcOsmania Playlist
-              </a>
-              <a
-                href={OU_MOOCS_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 font-label text-label-md text-light-secondary hover:underline"
-              >
-                <ExternalLink className="h-4 w-4" /> OU SWAYAM MOOCs
               </a>
             </div>
           </div>

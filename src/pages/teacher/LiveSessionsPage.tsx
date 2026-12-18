@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Calendar, CheckCircle2, Clock, Radio, Users, Video } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { LiveSessionRoomModal } from '../../components/modals/LiveSessionRoomModal';
 import { LoadingState } from '../../components/ui/LoadingState';
-import { Modal } from '../../components/ui/Modal';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -162,27 +162,48 @@ export const LiveSessionsPage: React.FC = () => {
               </div>
 
               <div className="flex flex-col gap-2">
-                {isLive && isBooked ? (
+                {isLive ? (
                   <button
                     type="button"
-                    onClick={() => setActiveRoom(session)}
+                    onClick={async () => {
+                      if (!isBooked) {
+                        const updated = await services.liveSessions.toggleBooking(session.id, user.id);
+                        setSessions((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+                        setActiveRoom(updated);
+                        showToast(`Seat reserved and joined "${session.title}".`);
+                      } else {
+                        setActiveRoom(session);
+                      }
+                    }}
                     className="w-full inline-flex items-center justify-center gap-2 rounded bg-light-primary px-4 py-2.5 font-label text-label-lg text-light-on-primary hover:bg-primary-800 transition-colors"
                   >
                     <Video className="h-4 w-4" />
-                    <span>Join Live Room</span>
+                    <span>{isBooked ? 'Join Live Room' : 'Reserve & Join Live'}</span>
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleToggleBooking(session)}
-                    className={`w-full rounded px-4 py-2.5 font-label text-label-lg transition-colors ${
-                      isBooked
-                        ? 'border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low'
-                        : 'bg-light-secondary text-light-on-secondary hover:bg-secondary-700'
-                    }`}
-                  >
-                    {isBooked ? 'Cancel Reservation' : `Book Live Seat (${formatCurrency(session.seatPrice)})`}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleBooking(session)}
+                      className={`w-full rounded px-4 py-2.5 font-label text-label-lg transition-colors ${
+                        isBooked
+                          ? 'border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low'
+                          : 'bg-light-secondary text-light-on-secondary hover:bg-secondary-700'
+                      }`}
+                    >
+                      {isBooked ? 'Cancel Reservation' : `Book Live Seat (${formatCurrency(session.seatPrice)})`}
+                    </button>
+                    {isBooked && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveRoom(session)}
+                        className="w-full inline-flex items-center justify-center gap-2 rounded border border-light-primary bg-light-surface-container-lowest px-4 py-2 font-label text-label-md text-light-primary hover:bg-light-primary-container/20 transition-colors"
+                      >
+                        <Video className="h-4 w-4" />
+                        <span>Open Waiting Room</span>
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
             </article>
@@ -190,50 +211,8 @@ export const LiveSessionsPage: React.FC = () => {
         })}
       </div>
 
-      {/* Live Workshop Interactive Room Modal */}
-      <Modal
-        open={Boolean(activeRoom)}
-        onClose={() => setActiveRoom(null)}
-        title={activeRoom?.title || 'Live Workshop'}
-        subtitle={
-          activeRoom
-            ? `Room ${activeRoom.meetingRoomCode} · Hosted by ${activeRoom.trainerName}`
-            : undefined
-        }
-        maxWidthClass="max-w-2xl"
-      >
-        {activeRoom && (
-          <div className="flex flex-col gap-4">
-            <div className="aspect-video rounded-md bg-dark-surface-container-lowest text-dark-on-surface flex flex-col items-center justify-center gap-3 p-6 text-center">
-              <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-light-secondary text-light-on-secondary">
-                <Radio className="h-7 w-7 animate-pulse" />
-              </span>
-              <h3 className="font-headline text-headline-md text-dark-on-surface">
-                Live Cohort Session Connected
-              </h3>
-              <p className="font-body text-body-md text-dark-on-surface-variant max-w-md">
-                Phase 1 simulated live classroom stream. In Phase 2, this connects directly to the
-                accredited live workshop stream and Q&amp;A chat.
-              </p>
-              <span className="rounded-full bg-dark-surface-container px-3 py-1 font-mono text-mono-md text-dark-primary">
-                Room Code: {activeRoom.meetingRoomCode}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <p className="font-body text-body-sm text-light-on-surface-variant">
-                Attendance automatically logged for PD credit.
-              </p>
-              <button
-                type="button"
-                onClick={() => setActiveRoom(null)}
-                className="rounded bg-light-primary px-4 py-2 font-label text-label-lg text-light-on-primary"
-              >
-                Leave Room
-              </button>
-            </div>
-          </div>
-        )}
-      </Modal>
+      {/* Interactive Online Live Classroom Room */}
+      <LiveSessionRoomModal session={activeRoom} onClose={() => setActiveRoom(null)} />
     </TeacherLayout>
   );
 };

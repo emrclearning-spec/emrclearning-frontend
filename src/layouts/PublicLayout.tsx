@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { GraduationCap, Menu, Search, ShoppingCart, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { EMRC_CHANNEL_URL, OU_MOOCS_URL } from '../assets/images';
+import { EMRC_CHANNEL_URL } from '../assets/images';
 import { CartDrawerModal } from '../components/modals/CartDrawerModal';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -46,52 +46,59 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
   return (
     <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface">
       <header className="sticky top-0 z-30 border-b border-light-surface-container bg-light-surface-container-lowest">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex items-center gap-3 md:gap-8 min-w-0">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-1.5 sm:gap-3 px-2.5 sm:px-6">
+          <div className="flex items-center gap-1.5 sm:gap-3 md:gap-8 shrink-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((o) => !o)}
               aria-label="Toggle mobile menu"
-              className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded border border-light-outline-variant text-light-on-surface-variant shrink-0"
+              className="md:hidden inline-flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded border border-light-outline-variant text-light-on-surface-variant shrink-0"
             >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {mobileMenuOpen ? <X className="h-4 w-4 sm:h-5 sm:w-5" /> : <Menu className="h-4 w-4 sm:h-5 sm:w-5" />}
             </button>
-            <Link to="/" className="flex items-center gap-2.5 shrink-0">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded bg-light-primary text-light-on-primary">
-                <GraduationCap className="h-5 w-5" aria-hidden="true" />
+            <Link to="/" className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+              <span className="inline-flex h-7 w-7 sm:h-9 sm:w-9 items-center justify-center rounded bg-light-primary text-light-on-primary shrink-0">
+                <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
               </span>
-              <span className="font-headline text-title-md sm:text-title-lg text-light-on-surface whitespace-nowrap">
+              <span className="font-headline text-[14px] sm:text-title-lg leading-tight text-light-on-surface whitespace-nowrap">
                 OU Learning Hub
               </span>
             </Link>
-            <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
+            <nav className="hidden md:flex items-center gap-5" aria-label="Main navigation">
               <button
                 type="button"
                 onClick={() => scrollToSection('categories')}
-                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors"
+                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap"
               >
-                Training Tracks
+                Tracks
               </button>
               <button
                 type="button"
                 onClick={() => scrollToSection('featured')}
-                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors"
+                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap"
               >
-                Training Videos
+                Videos
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('live-sessions')}
+                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap"
+              >
+                Live Sessions
               </button>
               <button
                 type="button"
                 onClick={() => scrollToSection('instructors')}
-                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors"
+                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap"
               >
-                Master Trainers
+                Trainers
               </button>
               <button
                 type="button"
                 onClick={() => scrollToSection('pricing')}
-                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors"
+                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap"
               >
-                Online · Offline · Live
+                Pricing
               </button>
             </nav>
           </div>
@@ -113,7 +120,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
             </div>
           )}
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <Link
               to={user?.role === 'teacher' ? '/teacher/dashboard' : '/login?role=teacher'}
               className="hidden sm:inline-flex items-center gap-1.5 rounded px-3 py-2 font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors"
@@ -130,7 +137,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
               type="button"
               onClick={() => setIsCartOpen(true)}
               aria-label="Shopping cart"
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors"
+              className="relative inline-flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors shrink-0"
             >
               <ShoppingCart className="h-4 w-4" aria-hidden="true" />
               {items.length > 0 && (
@@ -142,10 +149,11 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
             <button
               type="button"
               onClick={() => navigate(user ? (user.role === 'admin' ? '/admin/dashboard' : '/teacher/dashboard') : '/login')}
-              className="inline-flex items-center justify-center rounded bg-light-primary px-3 sm:px-4 py-2 text-light-on-primary shadow-sm transition-colors duration-state-change hover:bg-primary-800 shrink-0"
+              className="inline-flex items-center justify-center rounded bg-light-primary px-2 sm:px-4 py-1.5 sm:py-2 text-light-on-primary shadow-sm transition-colors duration-state-change hover:bg-primary-800 shrink-0"
             >
-              <span className="font-label text-label-md sm:text-label-lg whitespace-nowrap">
-                {user ? 'Dashboard' : 'Start Training'}
+              <span className="font-label text-[12px] sm:text-label-lg whitespace-nowrap">
+                <span className="hidden sm:inline">{user ? 'Dashboard' : 'Start Training'}</span>
+                <span className="sm:hidden">{user ? 'Portal' : 'Sign In'}</span>
               </span>
             </button>
           </div>
@@ -183,6 +191,13 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
                 className="rounded border border-light-surface-container bg-light-surface px-3 py-2 text-left font-label text-label-md text-light-on-surface"
               >
                 Training Videos
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('live-sessions')}
+                className="rounded border border-light-primary/40 bg-light-primary-container/30 px-3 py-2 text-left font-label text-label-md text-light-primary col-span-2"
+              >
+                Online Live Sessions
               </button>
               <button
                 type="button"
@@ -241,14 +256,6 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
               className="font-body text-body-sm text-light-on-surface-variant hover:text-light-primary"
             >
               @EmrcOsmania YouTube
-            </a>
-            <a
-              href={OU_MOOCS_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="font-body text-body-sm text-light-on-surface-variant hover:text-light-primary"
-            >
-              OU MOOCs (SWAYAM)
             </a>
             <Link to="/login" className="font-body text-body-sm text-light-on-surface-variant hover:text-light-primary">
               Sign In

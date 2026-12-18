@@ -32,7 +32,7 @@ const ProtectedRoute: React.FC<{ allowedRole: UserRole; children: React.ReactNod
   if (!user) {
     return (
       <Navigate
-        to={`/login?role=${allowedRole}&redirect=${encodeURIComponent(location.pathname)}`}
+        to={`/login?role=${allowedRole}&redirect=${encodeURIComponent(location.pathname + location.search)}`}
         replace
       />
     );

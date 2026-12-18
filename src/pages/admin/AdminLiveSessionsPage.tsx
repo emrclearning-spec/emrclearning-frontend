@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Calendar, Clock, Plus, Radio, Trash2, Users } from 'lucide-react';
+import { Calendar, Clock, Plus, Radio, Trash2, Users, Video } from 'lucide-react';
+import { LiveSessionRoomModal } from '../../components/modals/LiveSessionRoomModal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { LoadingState } from '../../components/ui/LoadingState';
 import { Modal } from '../../components/ui/Modal';
@@ -9,7 +10,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { AdminLayout } from '../../layouts/AdminLayout';
 import { services } from '../../services';
 import { Course, LiveSession } from '../../types';
-import { formatCurrency } from '../../utils/format';
+import { extractYoutubeId, formatCurrency } from '../../utils/format';
 
 export const AdminLiveSessionsPage: React.FC = () => {
   useDocumentTitle('Live Sessions Scheduling — OU Learning Hub Admin');
@@ -20,15 +21,18 @@ export const AdminLiveSessionsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<LiveSession | null>(null);
+  const [hostingRoom, setHostingRoom] = useState<LiveSession | null>(null);
 
   const [title, setTitle] = useState('');
   const [courseId, setCourseId] = useState('crs-1');
   const [trainerName, setTrainerName] = useState('Prof. Patrick Anthony');
-  const [timeLabel, setTimeLabel] = useState('Dec 24 · 16:00 UTC');
+  const [timeLabel, setTimeLabel] = useState('Dec 24 · 16:00 IST');
   const [durationMinutes, setDurationMinutes] = useState(60);
   const [capacity, setCapacity] = useState(40);
   const [seatPrice, setSeatPrice] = useState(3999);
   const [status, setStatus] = useState<LiveSession['status']>('upcoming');
+  const [streamPlatform, setStreamPlatform] = useState<NonNullable<LiveSession['streamPlatform']>>('OU Live Room');
+  const [youtubeStreamInput, setYoutubeStreamInput] = useState('0gWXWQepgK8');
 
   useEffect(() => {
     Promise.all([services.liveSessions.getAll(), services.courses.getAll()]).then(([l, c]) => {
@@ -53,12 +57,29 @@ export const AdminLiveSessionsPage: React.FC = () => {
       durationMinutes: Number(durationMinutes),
       capacity: Number(capacity),
       seatPrice: Number(seatPrice),
+      streamPlatform,
+      youtubeVideoId: extractYoutubeId(youtubeStreamInput) || '0gWXWQepgK8',
       status,
     });
     setSessions((prev) => [created, ...prev]);
     setModalOpen(false);
     setTitle('');
     showToast(`Scheduled live workshop "${created.title}".`);
+  };
+
+  const handleToggleStatus = async (session: LiveSession) => {
+    const nextStatus: LiveSession['status'] = session.status === 'live' ? 'completed' : 'live';
+    const updated = await services.liveSessions.update(session.id, { status: nextStatus });
+    setSessions((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+    if (hostingRoom?.id === updated.id) {
+      setHostingRoom(updated);
+    }
+    showToast(
+      nextStatus === 'live'
+        ? `"${updated.title}" is now LIVE for educators!`
+        : `Ended live broadcast for "${updated.title}".`,
+      'info'
+    );
   };
 
   const handleDelete = async () => {
@@ -152,18 +173,39 @@ export const AdminLiveSessionsPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-light-surface-container-low">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-surface-container-low">
               <span className="font-mono text-mono-md text-light-outline">
                 Room: {session.meetingRoomCode}
               </span>
-              <button
-                type="button"
-                onClick={() => setDeleteTarget(session)}
-                className="inline-flex items-center gap-1.5 rounded border border-light-outline-variant px-3 py-1.5 font-label text-label-md text-light-on-surface-variant hover:text-light-error hover:border-light-error"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>Cancel</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleToggleStatus(session)}
+                  className={`rounded px-2.5 py-1.5 font-label text-label-sm transition-colors ${
+                    session.status === 'live'
+                      ? 'border border-light-secondary text-light-secondary hover:bg-light-secondary-container/40'
+                      : 'border border-light-outline-variant text-light-on-surface hover:border-light-primary'
+                  }`}
+                >
+                  {session.status === 'live' ? 'End Live' : 'Go Live'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHostingRoom(session)}
+                  className="inline-flex items-center gap-1 rounded bg-light-primary px-2.5 py-1.5 font-label text-label-sm text-light-on-primary hover:bg-primary-800"
+                >
+                  <Video className="h-3.5 w-3.5" />
+                  <span>Host Room</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(session)}
+                  aria-label={`Cancel ${session.title}`}
+                  className="inline-flex items-center gap-1 rounded border border-light-outline-variant px-2.5 py-1.5 font-label text-label-sm text-light-on-surface-variant hover:text-light-error hover:border-light-error"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           </article>
         ))}
@@ -256,16 +298,45 @@ export const AdminLiveSessionsPage: React.FC = () => {
             </label>
           </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-light-on-surface">Stream Platform</span>
+              <select
+                value={streamPlatform}
+                onChange={(e) =>
+                  setStreamPlatform(e.target.value as NonNullable<LiveSession['streamPlatform']>)
+                }
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-md"
+              >
+                <option value="OU Live Room">OU Live Room</option>
+                <option value="YouTube Live">YouTube Live</option>
+                <option value="Zoom / Google Meet">Zoom / Google Meet</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-light-on-surface">Status</span>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value as LiveSession['status'])}
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-md"
+              >
+                <option value="upcoming">Upcoming</option>
+                <option value="live">Live Now</option>
+              </select>
+            </label>
+          </div>
+
           <label className="flex flex-col gap-1.5">
-            <span className="font-label text-label-md text-light-on-surface">Status</span>
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value as LiveSession['status'])}
-              className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-md"
-            >
-              <option value="upcoming">Upcoming</option>
-              <option value="live">Live Now</option>
-            </select>
+            <span className="font-label text-label-md text-light-on-surface">
+              YouTube Live / Stream Video URL or ID
+            </span>
+            <input
+              type="text"
+              value={youtubeStreamInput}
+              onChange={(e) => setYoutubeStreamInput(e.target.value)}
+              placeholder="e.g., 0gWXWQepgK8 or https://www.youtube.com/watch?v=..."
+              className="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2 font-mono text-mono-md"
+            />
           </label>
 
           <div className="flex justify-end gap-3 pt-2">
@@ -294,6 +365,13 @@ export const AdminLiveSessionsPage: React.FC = () => {
         message={`Cancel "${deleteTarget?.title}" and release booked seats?`}
         confirmLabel="Cancel Session"
         destructive
+      />
+
+      <LiveSessionRoomModal
+        session={hostingRoom}
+        onClose={() => setHostingRoom(null)}
+        isHost
+        onToggleLiveStatus={handleToggleStatus}
       />
     </AdminLayout>
   );
