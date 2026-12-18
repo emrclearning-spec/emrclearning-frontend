@@ -1,0 +1,192 @@
+import React, { useState } from 'react';
+import { ArrowRight, GraduationCap, Lock, Mail, RotateCcw, ShieldCheck } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { UserRole } from '../../types';
+import { resetAllDemoStorage } from '../../utils/storage';
+
+export const LoginPage: React.FC = () => {
+  useDocumentTitle('Sign In — LearnHub');
+  const { login, loginWithDemoRole } = useAuth();
+  const { showToast } = useToast();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  const initialRole = (searchParams.get('role') as UserRole) || 'teacher';
+  const redirectTarget = searchParams.get('redirect');
+
+  const [email, setEmail] = useState(
+    initialRole === 'admin' ? 'swayam.admin@osmania.ac.in' : 'kavitha.rao@osmania.ac.in'
+  );
+  const [password, setPassword] = useState(initialRole === 'admin' ? 'admin123' : 'password123');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (!email.trim() || !password.trim()) {
+      setError('Please enter both your email and password.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const logged = await login(email, password);
+      showToast(`Signed in as ${logged.name}`);
+      const defaultDest = logged.role === 'admin' ? '/admin/dashboard' : '/teacher/dashboard';
+      const safeRedirect =
+        redirectTarget && redirectTarget.startsWith(`/${logged.role}`) ? redirectTarget : defaultDest;
+      navigate(safeRedirect);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to sign in.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDemoLogin = async (role: UserRole) => {
+    setLoading(true);
+    try {
+      const logged = await loginWithDemoRole(role);
+      showToast(`Signed in as ${logged.name} (${role === 'admin' ? 'Admin' : 'Teacher'})`);
+      const defaultDest = role === 'admin' ? '/admin/dashboard' : '/teacher/dashboard';
+      const safeRedirect =
+        redirectTarget && redirectTarget.startsWith(`/${role}`) ? redirectTarget : defaultDest;
+      navigate(safeRedirect);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetDemo = () => {
+    resetAllDemoStorage();
+    showToast('Demo localStorage reset to initial dataset.', 'info');
+  };
+
+  return (
+    <div className="min-h-screen bg-light-surface flex flex-col justify-center py-12 px-4 sm:px-6">
+      <div className="mx-auto w-full max-w-md flex flex-col gap-6">
+        <div className="text-center flex flex-col items-center gap-3">
+          <Link to="/" className="inline-flex items-center gap-2.5">
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded bg-light-primary text-light-on-primary shadow-sm">
+              <GraduationCap className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="font-headline text-headline-md text-light-on-surface">LearnHub</span>
+          </Link>
+          <div>
+            <h1 className="font-headline text-headline-lg text-light-on-surface">Sign in to LearnHub</h1>
+            <p className="font-body text-body-md text-light-on-surface-variant mt-1">
+              Teacher Training Management Platform
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-light-surface-container bg-light-surface-container-lowest p-6 sm:p-8 shadow-sm flex flex-col gap-6">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            {error && (
+              <div className="rounded border border-light-error bg-light-error-container px-4 py-3 font-body text-body-sm text-light-on-error-container">
+                {error}
+              </div>
+            )}
+
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-lg text-light-on-surface">Work Email</span>
+              <div className="relative flex items-center">
+                <Mail className="h-4 w-4 text-light-outline absolute left-3.5 pointer-events-none" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@school.edu"
+                  className="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-4 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:bg-light-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-100"
+                />
+              </div>
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-lg text-light-on-surface">Password</span>
+              <div className="relative flex items-center">
+                <Lock className="h-4 w-4 text-light-outline absolute left-3.5 pointer-events-none" />
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-4 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:bg-light-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-100"
+                />
+              </div>
+            </label>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded bg-light-primary px-5 py-2.5 font-label text-label-lg text-light-on-primary shadow-sm hover:bg-primary-800 disabled:opacity-60 transition-colors"
+            >
+              <span>{loading ? 'Signing in...' : 'Sign In'}</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </form>
+
+          {/* One-click Demo Accounts */}
+          <div className="border-t border-light-surface-container-low pt-5 flex flex-col gap-3">
+            <p className="font-label text-label-md text-light-on-surface-variant text-center">
+              Quick Demo Access (Phase 1)
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => handleDemoLogin('teacher')}
+                className="flex flex-col items-start gap-1 rounded-md border border-light-outline-variant bg-light-surface p-3 text-left hover:border-light-primary hover:bg-light-primary-container/30 transition-colors"
+              >
+                <span className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary">
+                  <GraduationCap className="h-4 w-4" /> Teacher Demo
+                </span>
+                <span className="font-body text-body-sm text-light-on-surface-variant">
+                  Dr. Kavitha Rao · OU Faculty
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleDemoLogin('admin')}
+                className="flex flex-col items-start gap-1 rounded-md border border-light-outline-variant bg-light-surface p-3 text-left hover:border-light-secondary hover:bg-light-secondary-container/30 transition-colors"
+              >
+                <span className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-secondary">
+                  <ShieldCheck className="h-4 w-4" /> Admin Demo
+                </span>
+                <span className="font-body text-body-sm text-light-on-surface-variant">
+                  Dr. J. Upendar · EMRC Admin
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between text-body-sm font-body text-light-on-surface-variant pt-1">
+            <span>
+              New educator?{' '}
+              <Link to="/register" className="font-label text-label-lg text-light-primary hover:underline">
+                Create account
+              </Link>
+            </span>
+            <button
+              type="button"
+              onClick={handleResetDemo}
+              className="inline-flex items-center gap-1 font-label text-label-md text-light-outline hover:text-light-primary"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset Data</span>
+            </button>
+          </div>
+        </div>
+
+        <p className="text-center font-body text-body-sm text-light-outline">
+          <Link to="/" className="hover:text-light-primary">
+            ← Return to Public Training Storefront
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+};

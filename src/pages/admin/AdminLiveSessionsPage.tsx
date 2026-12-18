@@ -1,0 +1,300 @@
+import React, { useEffect, useState } from 'react';
+import { Calendar, Clock, Plus, Radio, Trash2, Users } from 'lucide-react';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { LoadingState } from '../../components/ui/LoadingState';
+import { Modal } from '../../components/ui/Modal';
+import { SafeImage } from '../../components/ui/SafeImage';
+import { useToast } from '../../context/ToastContext';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { AdminLayout } from '../../layouts/AdminLayout';
+import { services } from '../../services';
+import { Course, LiveSession } from '../../types';
+import { formatCurrency } from '../../utils/format';
+
+export const AdminLiveSessionsPage: React.FC = () => {
+  useDocumentTitle('Live Sessions Scheduling — LearnHub Admin');
+  const { showToast } = useToast();
+
+  const [sessions, setSessions] = useState<LiveSession[]>([]);
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<LiveSession | null>(null);
+
+  const [title, setTitle] = useState('');
+  const [courseId, setCourseId] = useState('crs-1');
+  const [trainerName, setTrainerName] = useState('Prof. Patrick Anthony');
+  const [timeLabel, setTimeLabel] = useState('Dec 24 · 16:00 UTC');
+  const [durationMinutes, setDurationMinutes] = useState(60);
+  const [capacity, setCapacity] = useState(40);
+  const [seatPrice, setSeatPrice] = useState(3999);
+  const [status, setStatus] = useState<LiveSession['status']>('upcoming');
+
+  useEffect(() => {
+    Promise.all([services.liveSessions.getAll(), services.courses.getAll()]).then(([l, c]) => {
+      setSessions(l);
+      setCourses(c);
+      if (c[0]) setCourseId(c[0].id);
+      setLoading(false);
+    });
+  }, []);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    const course = courses.find((c) => c.id === courseId);
+    const created = await services.liveSessions.create({
+      title: title.trim(),
+      courseId,
+      courseTitle: course?.title || 'Teacher Training Workshop',
+      trainerName: trainerName.trim(),
+      scheduledAt: new Date().toISOString(),
+      timeLabel: timeLabel.trim(),
+      durationMinutes: Number(durationMinutes),
+      capacity: Number(capacity),
+      seatPrice: Number(seatPrice),
+      status,
+    });
+    setSessions((prev) => [created, ...prev]);
+    setModalOpen(false);
+    setTitle('');
+    showToast(`Scheduled live workshop "${created.title}".`);
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    await services.liveSessions.remove(deleteTarget.id);
+    setSessions((prev) => prev.filter((s) => s.id !== deleteTarget.id));
+    showToast(`Cancelled live session "${deleteTarget.title}".`, 'info');
+    setDeleteTarget(null);
+  };
+
+  if (loading) {
+    return (
+      <AdminLayout pageTitle="Live Training Sessions">
+        <LoadingState />
+      </AdminLayout>
+    );
+  }
+
+  return (
+    <AdminLayout pageTitle="Live Training Sessions">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="font-headline text-headline-lg text-light-on-surface">
+            Live Workshop Schedule
+          </h1>
+          <p className="font-body text-body-md text-light-on-surface-variant mt-1">
+            Schedule live coaching cohorts, assign Master Trainers, and monitor teacher seat
+            bookings.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setModalOpen(true)}
+          className="inline-flex items-center gap-2 rounded bg-light-primary px-5 py-2.5 font-label text-label-lg text-light-on-primary shadow-sm hover:bg-primary-800 w-fit"
+        >
+          <Plus className="h-4 w-4" />
+          <span>Schedule Live Session</span>
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {sessions.map((session) => (
+          <article
+            key={session.id}
+            className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-6 shadow-sm flex flex-col justify-between gap-4"
+          >
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                {session.status === 'live' ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-light-secondary-container px-2.5 py-0.5 font-label text-label-md text-light-on-secondary-container">
+                    <Radio className="h-3.5 w-3.5 text-light-secondary" />
+                    Live Now
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-light-primary-container px-2.5 py-0.5 font-label text-label-md text-light-on-primary-container">
+                    <Calendar className="h-3.5 w-3.5" />
+                    Upcoming
+                  </span>
+                )}
+                <span className="font-mono text-mono-md tabular-nums text-light-on-surface font-semibold">
+                  {formatCurrency(session.seatPrice)}/seat
+                </span>
+              </div>
+
+              <h2 className="font-title text-title-lg text-light-on-surface">{session.title}</h2>
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                {session.courseTitle}
+              </p>
+
+              <div className="flex items-center gap-2.5 pt-1">
+                <SafeImage
+                  src={session.trainerAvatar}
+                  fallbackType="avatar"
+                  alt={session.trainerName}
+                  className="h-8 w-8 rounded-full object-cover"
+                />
+                <span className="font-label text-label-md text-light-on-surface">
+                  {session.trainerName}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-light-surface-container-low pt-3 font-body text-body-sm text-light-on-surface-variant">
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock className="h-4 w-4 text-light-primary" />
+                  {session.timeLabel} ({session.durationMinutes}m)
+                </span>
+                <span className="inline-flex items-center gap-1.5 tabular-nums">
+                  <Users className="h-4 w-4 text-light-primary" />
+                  {session.bookedTeacherIds.length + 28}/{session.capacity}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-light-surface-container-low">
+              <span className="font-mono text-mono-md text-light-outline">
+                Room: {session.meetingRoomCode}
+              </span>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(session)}
+                className="inline-flex items-center gap-1.5 rounded border border-light-outline-variant px-3 py-1.5 font-label text-label-md text-light-on-surface-variant hover:text-light-error hover:border-light-error"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Cancel</span>
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title="Schedule Live Training Workshop"
+      >
+        <form onSubmit={handleCreate} className="flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-label-lg text-light-on-surface">Session Title</span>
+            <input
+              type="text"
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g., Differentiated IEP Scaffolding Live Lab"
+              className="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 font-body text-body-md"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-label-lg text-light-on-surface">Linked Training Course</span>
+            <select
+              value={courseId}
+              onChange={(e) => setCourseId(e.target.value)}
+              className="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 font-body text-body-md"
+            >
+              {courses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-light-on-surface">Master Trainer</span>
+              <input
+                type="text"
+                value={trainerName}
+                onChange={(e) => setTrainerName(e.target.value)}
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-sm"
+              />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-light-on-surface">Date & Time Label</span>
+              <input
+                type="text"
+                value={timeLabel}
+                onChange={(e) => setTimeLabel(e.target.value)}
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-sm"
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-light-on-surface">Duration (min)</span>
+              <input
+                type="number"
+                min={15}
+                value={durationMinutes}
+                onChange={(e) => setDurationMinutes(Number(e.target.value))}
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-mono text-mono-md"
+              />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-light-on-surface">Capacity</span>
+              <input
+                type="number"
+                min={5}
+                value={capacity}
+                onChange={(e) => setCapacity(Number(e.target.value))}
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-mono text-mono-md"
+              />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-light-on-surface">Seat Price (₹)</span>
+              <input
+                type="number"
+                min={0}
+                value={seatPrice}
+                onChange={(e) => setSeatPrice(Number(e.target.value))}
+                className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-mono text-mono-md"
+              />
+            </label>
+          </div>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-label-md text-light-on-surface">Status</span>
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value as LiveSession['status'])}
+              className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-md"
+            >
+              <option value="upcoming">Upcoming</option>
+              <option value="live">Live Now</option>
+            </select>
+          </label>
+
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="rounded border border-light-outline-variant px-4 py-2 font-label text-label-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="rounded bg-light-primary px-4 py-2 font-label text-label-lg text-light-on-primary hover:bg-primary-800"
+            >
+              Schedule Session
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+        title="Cancel Live Session"
+        message={`Cancel "${deleteTarget?.title}" and release booked seats?`}
+        confirmLabel="Cancel Session"
+        destructive
+      />
+    </AdminLayout>
+  );
+};

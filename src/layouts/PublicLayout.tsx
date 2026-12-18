@@ -1,0 +1,170 @@
+import React from 'react';
+import { GraduationCap, Search, ShoppingCart } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { EMRC_CHANNEL_URL, OU_MOOCS_URL } from '../assets/images';
+import { CartDrawerModal } from '../components/modals/CartDrawerModal';
+import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
+
+interface PublicLayoutProps {
+  children: React.ReactNode;
+  searchQuery?: string;
+  onSearchChange?: (q: string) => void;
+  showSearch?: boolean;
+}
+
+export const PublicLayout: React.FC<PublicLayoutProps> = ({
+  children,
+  searchQuery = '',
+  onSearchChange,
+  showSearch = true,
+}) => {
+  const { items, setIsCartOpen } = useCart();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  const handleNavSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (onSearchChange) {
+      onSearchChange(e.target.value);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface">
+      <header className="sticky top-0 z-30 border-b border-light-surface-container bg-light-surface-container-lowest">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-6">
+          <div className="flex items-center gap-8">
+            <Link to="/" className="flex items-center gap-2.5">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded bg-light-primary text-light-on-primary">
+                <GraduationCap className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="font-headline text-title-lg text-light-on-surface">LearnHub</span>
+            </Link>
+            <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
+              <a
+                href="/#categories"
+                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors"
+              >
+                Training Tracks
+              </a>
+              <a
+                href="/#featured"
+                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors"
+              >
+                Training Videos
+              </a>
+              <a
+                href="/#instructors"
+                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors"
+              >
+                Master Trainers
+              </a>
+              <a
+                href="/#pricing"
+                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors"
+              >
+                Online · Offline · Live
+              </a>
+            </nav>
+          </div>
+
+          {showSearch && (
+            <div className="hidden lg:flex flex-1 max-w-md mx-4">
+              <div className="relative w-full flex items-center">
+                <span aria-hidden="true" className="pointer-events-none absolute left-3.5 text-light-outline">
+                  <Search className="h-4 w-4" />
+                </span>
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={handleNavSearch}
+                  placeholder="Search teacher trainings, pedagogy, or EdTech..."
+                  className="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-4 py-2 font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:bg-light-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-100"
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-center gap-3">
+            <Link
+              to={user?.role === 'teacher' ? '/teacher/dashboard' : '/login?role=teacher'}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded px-3 py-2 font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors"
+            >
+              <span>Teacher Portal</span>
+            </Link>
+            <Link
+              to={user?.role === 'admin' ? '/admin/dashboard' : '/login?role=admin'}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded px-3 py-2 font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors"
+            >
+              <span>Admin</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setIsCartOpen(true)}
+              aria-label="Shopping cart"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors"
+            >
+              <ShoppingCart className="h-4 w-4" aria-hidden="true" />
+              {items.length > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-light-secondary px-1 font-label text-label-md tabular-nums text-light-on-secondary">
+                  {items.length}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(user ? (user.role === 'admin' ? '/admin/dashboard' : '/teacher/dashboard') : '/login')}
+              className="inline-flex items-center justify-center rounded bg-light-primary px-4 py-2 text-light-on-primary shadow-sm transition-colors duration-state-change hover:bg-primary-800"
+            >
+              <span className="font-label text-label-lg">
+                {user ? 'Open Dashboard' : 'Start Training'}
+              </span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1">{children}</main>
+
+      <footer className="border-t border-light-surface-container bg-light-surface-container-lowest py-10">
+        <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-6 px-6">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-light-primary text-light-on-primary">
+              <GraduationCap className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span className="font-title text-title-md text-light-on-surface">LearnHub · EMRC OU</span>
+            <span className="font-body text-body-sm text-light-outline ml-2">
+              © 2026 EMRC Osmania University, Hyderabad.
+            </span>
+          </div>
+          <nav className="flex flex-wrap items-center gap-6" aria-label="Footer navigation">
+            <a
+              href={EMRC_CHANNEL_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="font-body text-body-sm text-light-on-surface-variant hover:text-light-primary"
+            >
+              @EmrcOsmania YouTube
+            </a>
+            <a
+              href={OU_MOOCS_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="font-body text-body-sm text-light-on-surface-variant hover:text-light-primary"
+            >
+              OU MOOCs (SWAYAM)
+            </a>
+            <Link to="/login" className="font-body text-body-sm text-light-on-surface-variant hover:text-light-primary">
+              Sign In
+            </Link>
+            <Link to="/register" className="font-body text-body-sm text-light-on-surface-variant hover:text-light-primary">
+              Register Teacher
+            </Link>
+          </nav>
+        </div>
+      </footer>
+
+      <CartDrawerModal />
+    </div>
+  );
+};
