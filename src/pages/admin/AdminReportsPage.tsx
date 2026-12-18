@@ -10,7 +10,7 @@ import { Course, DashboardAnalytics, Purchase } from '../../types';
 import { downloadCsv, formatCurrency } from '../../utils/format';
 
 export const AdminReportsPage: React.FC = () => {
-  useDocumentTitle('Reports & Analytics — LearnHub Admin');
+  useDocumentTitle('Reports & Analytics — OU Learning Hub Admin');
   const { showToast } = useToast();
 
   const [courses, setCourses] = useState<Course[]>([]);
@@ -44,7 +44,7 @@ export const AdminReportsPage: React.FC = () => {
 
   const handleExportCsv = () => {
     downloadCsv(
-      'learnhub-training-report.csv',
+      'ou-learning-hub-training-report.csv',
       ['Course Title', 'Category', 'Trainer', 'Enrolled Teachers', 'Online (₹)', 'Offline (₹)', 'Live (₹)'],
       publishedCourses.map((c) => [
         c.title,

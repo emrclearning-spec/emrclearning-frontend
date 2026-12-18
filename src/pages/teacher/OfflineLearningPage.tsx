@@ -12,7 +12,7 @@ import { services } from '../../services';
 import { Course, Enrollment } from '../../types';
 
 export const OfflineLearningPage: React.FC = () => {
-  useDocumentTitle('Offline Videos — LearnHub Teacher');
+  useDocumentTitle('Offline Videos — OU Learning Hub Teacher');
   const { user } = useAuth();
   const { showToast } = useToast();
 
@@ -143,14 +143,14 @@ export const OfflineLearningPage: React.FC = () => {
                 key={course.id}
                 className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-5"
               >
-                <div className="flex items-center gap-4 min-w-0">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0">
                   <SafeImage
                     src={course.thumbnail}
                     alt={course.title}
-                    className="h-20 w-32 rounded object-cover shrink-0"
+                    className="h-40 w-full sm:h-20 sm:w-32 rounded object-cover shrink-0"
                   />
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
                       <span className="inline-flex items-center gap-1 rounded-full bg-success-container px-2.5 py-0.5 font-label text-label-md text-on-success-container">
                         <CheckCircle2 className="h-3.5 w-3.5" /> Offline Ready
                       </span>
@@ -204,7 +204,7 @@ export const OfflineLearningPage: React.FC = () => {
               .map(({ course }) => (
                 <div
                   key={course.id}
-                  className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-4 shadow-sm flex items-center justify-between gap-4"
+                  className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <SafeImage

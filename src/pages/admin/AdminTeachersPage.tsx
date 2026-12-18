@@ -11,7 +11,7 @@ import { services } from '../../services';
 import { User, UserRole } from '../../types';
 
 export const AdminTeachersPage: React.FC = () => {
-  useDocumentTitle('Teacher Directory — LearnHub Admin');
+  useDocumentTitle('Teacher Directory — OU Learning Hub Admin');
   const { showToast } = useToast();
 
   const [users, setUsers] = useState<User[]>([]);
@@ -262,7 +262,7 @@ export const AdminTeachersPage: React.FC = () => {
               className="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 font-body text-body-md"
             />
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="flex flex-col gap-1.5">
               <span className="font-label text-label-md text-light-on-surface">School</span>
               <input

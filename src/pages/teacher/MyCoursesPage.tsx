@@ -14,7 +14,7 @@ import { Course, Enrollment } from '../../types';
 import { formatFormatLabel } from '../../utils/format';
 
 export const MyCoursesPage: React.FC = () => {
-  useDocumentTitle('My Trainings — LearnHub Teacher');
+  useDocumentTitle('My Trainings — OU Learning Hub Teacher');
   const { user } = useAuth();
   const { showToast } = useToast();
 

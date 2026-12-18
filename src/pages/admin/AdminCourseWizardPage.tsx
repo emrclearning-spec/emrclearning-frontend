@@ -30,7 +30,7 @@ export const AdminCourseWizardPage: React.FC = () => {
   const navigate = useNavigate();
   const { showToast } = useToast();
 
-  useDocumentTitle(isEditing ? 'Edit Course Studio — LearnHub Admin' : 'New Course Studio — LearnHub Admin');
+  useDocumentTitle(isEditing ? 'Edit Course Studio — OU Learning Hub Admin' : 'New Course Studio — OU Learning Hub Admin');
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -175,7 +175,7 @@ export const AdminCourseWizardPage: React.FC = () => {
       subcategory,
       trainerName,
       trainerTitle: 'Curriculum & EdTech Lead',
-      trainerBio: 'Master Trainer at LearnHub.',
+      trainerBio: 'Master Trainer at OU Learning Hub.',
       trainerAvatar: STITCH_IMAGES.trainerElena,
       trainerTrainedCount: 2140,
       thumbnail,
@@ -226,24 +226,25 @@ export const AdminCourseWizardPage: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface">
       {/* Task Flow Header */}
       <header className="sticky top-0 z-30 border-b border-light-surface-container bg-light-surface-container-lowest">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-6">
-          <div className="flex items-center gap-4">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
             <Link
               to="/admin/courses"
-              className="inline-flex items-center gap-2 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low transition-colors"
+              className="inline-flex items-center gap-1.5 sm:gap-2 rounded border border-light-outline-variant bg-light-surface-container-lowest px-2.5 sm:px-3 py-1.5 font-label text-label-md sm:text-label-lg text-light-on-surface hover:bg-light-surface-container-low transition-colors shrink-0"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              <span>Back to Courses</span>
+              <span className="hidden sm:inline">Back to Courses</span>
+              <span className="sm:hidden">Back</span>
             </Link>
-            <h1 className="font-headline text-title-lg text-light-on-surface">
+            <h1 className="font-headline text-title-md sm:text-title-lg text-light-on-surface truncate">
               {isEditing ? 'Edit Course Studio' : 'New Course Studio'}
             </h1>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={() => persistCourse('draft')}
-              className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-4 py-2 font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low transition-colors"
+              className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 sm:px-4 py-1.5 sm:py-2 font-label text-label-md sm:text-label-lg text-light-on-surface hover:bg-light-surface-container-low transition-colors"
             >
               Save Draft
             </button>
@@ -252,7 +253,7 @@ export const AdminCourseWizardPage: React.FC = () => {
       </header>
 
       {/* Main Wizard Container */}
-      <main className="flex-1 mx-auto w-full max-w-5xl px-6 py-8 flex flex-col gap-8">
+      <main className="flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6 sm:gap-8">
         {/* 4-Step Progress Bar */}
         <nav
           aria-label="Course creation steps"

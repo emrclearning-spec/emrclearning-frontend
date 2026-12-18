@@ -12,7 +12,7 @@ import { Course, LiveSession } from '../../types';
 import { formatCurrency } from '../../utils/format';
 
 export const AdminLiveSessionsPage: React.FC = () => {
-  useDocumentTitle('Live Sessions Scheduling — LearnHub Admin');
+  useDocumentTitle('Live Sessions Scheduling — OU Learning Hub Admin');
   const { showToast } = useToast();
 
   const [sessions, setSessions] = useState<LiveSession[]>([]);
@@ -202,7 +202,7 @@ export const AdminLiveSessionsPage: React.FC = () => {
             </select>
           </label>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="flex flex-col gap-1.5">
               <span className="font-label text-label-md text-light-on-surface">Master Trainer</span>
               <input
@@ -223,7 +223,7 @@ export const AdminLiveSessionsPage: React.FC = () => {
             </label>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="flex flex-col gap-1.5">
               <span className="font-label text-label-md text-light-on-surface">Duration (min)</span>
               <input

@@ -15,7 +15,7 @@ import { Category, Course, CourseStatus } from '../../types';
 import { formatCurrency } from '../../utils/format';
 
 export const AdminCoursesPage: React.FC = () => {
-  useDocumentTitle('Course & Video Management — LearnHub Admin');
+  useDocumentTitle('Course & Video Management — OU Learning Hub Admin');
   const { showToast } = useToast();
   const [searchParams] = useSearchParams();
 
@@ -376,11 +376,11 @@ export const AdminCoursesPage: React.FC = () => {
                 key={course.id}
                 className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6"
               >
-                <div className="flex flex-col sm:flex-row items-start gap-5 min-w-0">
+                <div className="flex flex-col sm:flex-row items-start gap-4 sm:gap-5 min-w-0 w-full">
                   <SafeImage
                     src={course.thumbnail}
                     alt={course.title}
-                    className="h-28 w-44 rounded object-cover shrink-0"
+                    className="h-40 w-full sm:h-28 sm:w-44 rounded object-cover shrink-0"
                   />
                   <div className="flex flex-col gap-2 min-w-0">
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -480,7 +480,7 @@ export const AdminCoursesPage: React.FC = () => {
         subtitle={pricingTarget?.title}
       >
         <form onSubmit={handleSavePricing} className="flex flex-col gap-4">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="flex flex-col gap-1.5">
               <span className="font-label text-label-md text-light-on-surface">Online (₹)</span>
               <input

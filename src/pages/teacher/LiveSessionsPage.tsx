@@ -13,7 +13,7 @@ import { LiveSession } from '../../types';
 import { formatCurrency } from '../../utils/format';
 
 export const LiveSessionsPage: React.FC = () => {
-  useDocumentTitle('Live Workshops — LearnHub Teacher');
+  useDocumentTitle('Live Workshops — OU Learning Hub Teacher');
   const { user } = useAuth();
   const { showToast } = useToast();
   const [searchParams] = useSearchParams();

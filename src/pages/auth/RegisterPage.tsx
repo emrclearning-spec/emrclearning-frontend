@@ -6,7 +6,7 @@ import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 export const RegisterPage: React.FC = () => {
-  useDocumentTitle('Create Teacher Account — LearnHub');
+  useDocumentTitle('Create Teacher Account — OU Learning Hub');
   const { register } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -41,7 +41,7 @@ export const RegisterPage: React.FC = () => {
         school: school || 'Lincoln District School',
         subject: subject || 'Classroom Teacher',
       });
-      showToast(`Welcome to LearnHub, ${created.name}!`);
+      showToast(`Welcome to OU Learning Hub, ${created.name}!`);
       navigate('/teacher/dashboard');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to register.');
@@ -58,7 +58,7 @@ export const RegisterPage: React.FC = () => {
             <span className="inline-flex h-10 w-10 items-center justify-center rounded bg-light-primary text-light-on-primary shadow-sm">
               <GraduationCap className="h-5 w-5" aria-hidden="true" />
             </span>
-            <span className="font-headline text-headline-md text-light-on-surface">LearnHub</span>
+            <span className="font-headline text-headline-md text-light-on-surface">OU Learning Hub</span>
           </Link>
           <div>
             <h1 className="font-headline text-headline-lg text-light-on-surface">Create Teacher Account</h1>

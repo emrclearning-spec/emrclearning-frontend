@@ -80,14 +80,14 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
   const SidebarContent = (
     <>
-      <div className="flex h-16 items-center gap-2.5 border-b border-light-surface-container px-6">
-        <Link to="/admin/dashboard" className="flex items-center gap-2.5">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-light-primary text-light-on-primary">
+      <div className="flex h-16 items-center gap-2 border-b border-light-surface-container px-4">
+        <Link to="/admin/dashboard" className="flex items-center gap-2 min-w-0">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-light-primary text-light-on-primary shrink-0">
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </span>
-          <span className="font-headline text-title-lg text-light-on-surface">LearnHub</span>
+          <span className="font-headline text-title-md text-light-on-surface truncate">OU Learning Hub</span>
         </Link>
-        <span className="ml-auto rounded-full bg-light-primary-container px-2 py-0.5 font-label text-label-md text-light-on-primary-container">
+        <span className="ml-auto rounded-full bg-light-primary-container px-2 py-0.5 font-label text-label-sm text-light-on-primary-container shrink-0">
           Admin
         </span>
       </div>
@@ -193,8 +193,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       )}
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-light-surface-container bg-light-surface-container-lowest px-6">
-          <div className="flex items-center gap-3 flex-1 max-w-lg">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 sm:gap-4 border-b border-light-surface-container bg-light-surface-container-lowest px-4 sm:px-6">
+          <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 max-w-lg">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -237,7 +237,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-md border border-light-surface-container bg-light-surface-container-lowest p-4 shadow-md z-30">
+                <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 rounded-md border border-light-surface-container bg-light-surface-container-lowest p-4 shadow-md z-30">
                   <div className="flex items-center justify-between mb-2">
                     <p className="font-title text-title-md text-light-on-surface">Admin Alerts</p>
                     {unreadCount > 0 && (
@@ -293,7 +293,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           </div>
         </header>
 
-        <main className="flex-1 p-6 lg:p-8 max-w-7xl w-full mx-auto flex flex-col gap-8">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto flex flex-col gap-6 sm:gap-8">
           {children}
         </main>
       </div>

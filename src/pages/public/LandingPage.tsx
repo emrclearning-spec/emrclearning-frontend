@@ -12,7 +12,7 @@ import { Category, Course } from '../../types';
 import { formatCurrency } from '../../utils/format';
 
 export const LandingPage: React.FC = () => {
-  useDocumentTitle('LearnHub — Elevate Your Teaching. Empower Every Classroom.');
+  useDocumentTitle('OU Learning Hub — Elevate Your Teaching. Empower Every Classroom.');
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -52,8 +52,8 @@ export const LandingPage: React.FC = () => {
   return (
     <PublicLayout searchQuery={searchQuery} onSearchChange={setSearchQuery}>
       {/* Hero Section */}
-      <section className="border-b border-light-surface-container bg-light-surface-container-lowest py-12 lg:py-16">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-6 lg:grid-cols-12">
+      <section className="border-b border-light-surface-container bg-light-surface-container-lowest py-8 sm:py-12 lg:py-16">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 sm:gap-10 px-4 sm:px-6 lg:grid-cols-12">
           <div className="lg:col-span-6 flex flex-col gap-6">
             <span className="inline-flex w-fit items-center gap-2 rounded-full bg-light-primary-container px-3.5 py-1.5 text-light-on-primary-container">
               <Sparkles className="h-4 w-4 text-light-primary" aria-hidden="true" />
@@ -95,7 +95,7 @@ export const LandingPage: React.FC = () => {
             </form>
 
             {/* Trust Stats */}
-            <div className="grid grid-cols-3 gap-6 pt-2 border-t border-light-surface-container-low">
+            <div className="grid grid-cols-3 gap-3 sm:gap-6 pt-2 border-t border-light-surface-container-low">
               <div>
                 <p className="font-headline text-headline-md tabular-nums text-light-on-surface">4,820+</p>
                 <p className="font-body text-body-sm text-light-on-surface-variant">Trained Teachers</p>
@@ -116,14 +116,14 @@ export const LandingPage: React.FC = () => {
               <SafeImage
                 src={STITCH_IMAGES.heroTraining}
                 alt="Teacher completing professional development training on a laptop"
-                className="h-80 lg:h-96 w-full object-cover"
+                className="h-56 sm:h-80 lg:h-96 w-full object-cover"
               />
-              <div className="border-t border-light-surface-container bg-light-surface-container-lowest p-5 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-light-secondary-container text-light-secondary">
+              <div className="border-t border-light-surface-container bg-light-surface-container-lowest p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-light-secondary-container text-light-secondary shrink-0">
                     <PlayCircle className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-title text-title-md text-light-on-surface">
                       @EmrcOsmania · Online, Offline &amp; Live
                     </p>
@@ -155,8 +155,8 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Explore Categories */}
-      <section id="categories" className="py-12">
-        <div className="mx-auto max-w-7xl px-6">
+      <section id="categories" className="py-10 sm:py-12">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <h2 className="font-headline text-headline-lg text-light-on-surface">
@@ -248,8 +248,8 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Featured & Popular Training Videos */}
-      <section id="featured" className="py-12 border-t border-light-surface-container bg-light-surface-container-lowest">
-        <div className="mx-auto max-w-7xl px-6">
+      <section id="featured" className="py-10 sm:py-12 border-t border-light-surface-container bg-light-surface-container-lowest">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="font-headline text-headline-lg text-light-on-surface">
@@ -259,7 +259,7 @@ export const LandingPage: React.FC = () => {
                 Available for Online streaming, Offline download, or Live interactive cohorts.
               </p>
             </div>
-            <div className="flex items-center gap-2 rounded bg-light-surface-container-low p-1">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 rounded bg-light-surface-container-low p-1 w-fit">
               {(
                 [
                   { id: 'featured', label: 'Featured' },
@@ -392,8 +392,8 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Admin-Led Master Trainers */}
-      <section id="instructors" className="py-12">
-        <div className="mx-auto max-w-7xl px-6">
+      <section id="instructors" className="py-10 sm:py-12">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <h2 className="font-headline text-headline-lg text-light-on-surface">
@@ -459,8 +459,8 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Online, Offline, and Live Pricing */}
-      <section id="pricing" className="py-12 border-t border-light-surface-container bg-light-surface-container-lowest">
-        <div className="mx-auto max-w-7xl px-6">
+      <section id="pricing" className="py-10 sm:py-12 border-t border-light-surface-container bg-light-surface-container-lowest">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="mb-10 text-center max-w-2xl mx-auto">
             <h2 className="font-headline text-headline-lg text-light-on-surface">
               Pay Per Training Format

@@ -11,7 +11,7 @@ import { services } from '../../services';
 import { Category } from '../../types';
 
 export const AdminCategoriesPage: React.FC = () => {
-  useDocumentTitle('Training Categories — LearnHub Admin');
+  useDocumentTitle('Training Categories — OU Learning Hub Admin');
   const { showToast } = useToast();
 
   const [categories, setCategories] = useState<Category[]>([]);
@@ -196,7 +196,7 @@ export const AdminCategoriesPage: React.FC = () => {
               className="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 font-body text-body-md"
             />
           </label>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="flex flex-col gap-1.5">
               <span className="font-label text-label-md text-light-on-surface">Icon</span>
               <select

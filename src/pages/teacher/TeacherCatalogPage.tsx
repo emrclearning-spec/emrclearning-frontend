@@ -15,7 +15,7 @@ import { Category, Course, Enrollment } from '../../types';
 import { formatCurrency } from '../../utils/format';
 
 export const TeacherCatalogPage: React.FC = () => {
-  useDocumentTitle('Training Catalog — LearnHub Teacher');
+  useDocumentTitle('Training Catalog — OU Learning Hub Teacher');
   const { user } = useAuth();
   const { addItem, setIsCartOpen } = useCart();
   const { showToast } = useToast();

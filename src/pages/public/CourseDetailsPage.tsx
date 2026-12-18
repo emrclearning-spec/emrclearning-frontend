@@ -45,7 +45,7 @@ export const CourseDetailsPage: React.FC = () => {
   const [openModuleIds, setOpenModuleIds] = useState<Record<string, boolean>>({});
   const [addedToCart, setAddedToCart] = useState(false);
 
-  useDocumentTitle(course ? `${course.title} — LearnHub` : 'Training Details — LearnHub');
+  useDocumentTitle(course ? `${course.title} — OU Learning Hub` : 'Training Details — OU Learning Hub');
 
   useEffect(() => {
     setLoading(true);
@@ -97,18 +97,18 @@ export const CourseDetailsPage: React.FC = () => {
     <PublicLayout showSearch={false}>
       {/* Breadcrumb Bar */}
       <div className="border-b border-light-surface-container bg-light-surface-container-lowest">
-        <div className="mx-auto max-w-7xl px-6 py-3 flex items-center justify-between gap-4">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <nav
-            className="flex items-center gap-2 font-body text-body-sm text-light-on-surface-variant"
+            className="flex items-center gap-2 font-body text-body-sm text-light-on-surface-variant min-w-0"
             aria-label="Breadcrumb"
           >
-            <Link to="/" className="hover:text-light-primary">
+            <Link to="/" className="hover:text-light-primary shrink-0">
               Trainings
             </Link>
-            <ChevronRight className="h-4 w-4 text-light-outline" />
-            <span>{course.categoryName}</span>
-            <ChevronRight className="h-4 w-4 text-light-outline" />
-            <span className="text-light-on-surface font-medium truncate max-w-xs sm:max-w-md">
+            <ChevronRight className="h-4 w-4 text-light-outline shrink-0" />
+            <span className="shrink-0">{course.categoryName}</span>
+            <ChevronRight className="h-4 w-4 text-light-outline shrink-0 hidden sm:inline" />
+            <span className="text-light-on-surface font-medium truncate hidden sm:inline max-w-xs sm:max-w-md">
               {course.title}
             </span>
           </nav>
@@ -116,7 +116,7 @@ export const CourseDetailsPage: React.FC = () => {
           <button
             type="button"
             onClick={handleOpenPlayer}
-            className="inline-flex items-center gap-2 rounded bg-light-primary px-4 py-1.5 font-label text-label-lg text-light-on-primary hover:bg-primary-800 transition-colors shrink-0"
+            className="inline-flex items-center gap-2 rounded bg-light-primary px-3.5 sm:px-4 py-1.5 font-label text-label-md sm:text-label-lg text-light-on-primary hover:bg-primary-800 transition-colors shrink-0"
           >
             <Play className="h-4 w-4" />
             <span>Preview Training</span>
@@ -125,8 +125,8 @@ export const CourseDetailsPage: React.FC = () => {
       </div>
 
       {/* Training Hero Banner */}
-      <section className="border-b border-light-surface-container bg-light-surface-container-lowest py-10">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-6 lg:grid-cols-12 items-start">
+      <section className="border-b border-light-surface-container bg-light-surface-container-lowest py-8 sm:py-10">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 sm:gap-10 px-4 sm:px-6 lg:grid-cols-12 items-start">
           <div className="lg:col-span-8 flex flex-col gap-5">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="inline-flex items-center rounded-full bg-light-primary-container px-3 py-1 font-label text-label-md text-light-on-primary-container">
@@ -317,7 +317,7 @@ export const CourseDetailsPage: React.FC = () => {
       </section>
 
       {/* Main Content */}
-      <div className="mx-auto w-full max-w-7xl px-6 py-10 grid grid-cols-1 gap-10 lg:grid-cols-12">
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 py-8 sm:py-10 grid grid-cols-1 gap-8 sm:gap-10 lg:grid-cols-12">
         <div className="lg:col-span-8 flex flex-col gap-10">
           {/* What teachers will learn */}
           <section className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-6 shadow-sm">

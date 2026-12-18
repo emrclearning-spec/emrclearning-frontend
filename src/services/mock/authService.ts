@@ -65,7 +65,7 @@ export const mockAuthService = {
       school: payload.school.trim() || 'District School',
       subject: payload.subject.trim() || 'Classroom Educator',
       initials: getInitials(payload.name),
-      bio: 'Classroom educator pursuing accredited professional development on LearnHub.',
+      bio: 'Classroom educator pursuing accredited professional development on OU Learning Hub.',
       status: 'active',
       joinedAt: new Date().toISOString().slice(0, 10),
       pdHoursTarget: 30,

@@ -8,7 +8,7 @@ import { UserRole } from '../../types';
 import { resetAllDemoStorage } from '../../utils/storage';
 
 export const LoginPage: React.FC = () => {
-  useDocumentTitle('Sign In — LearnHub');
+  useDocumentTitle('Sign In — OU Learning Hub');
   const { login, loginWithDemoRole } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -73,10 +73,10 @@ export const LoginPage: React.FC = () => {
             <span className="inline-flex h-10 w-10 items-center justify-center rounded bg-light-primary text-light-on-primary shadow-sm">
               <GraduationCap className="h-5 w-5" aria-hidden="true" />
             </span>
-            <span className="font-headline text-headline-md text-light-on-surface">LearnHub</span>
+            <span className="font-headline text-headline-md text-light-on-surface">OU Learning Hub</span>
           </Link>
           <div>
-            <h1 className="font-headline text-headline-lg text-light-on-surface">Sign in to LearnHub</h1>
+            <h1 className="font-headline text-headline-lg text-light-on-surface">Sign in to OU Learning Hub</h1>
             <p className="font-body text-body-md text-light-on-surface-variant mt-1">
               Teacher Training Management Platform
             </p>

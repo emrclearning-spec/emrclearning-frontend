@@ -8,7 +8,7 @@ import { PricingSettings, Purchase } from '../../types';
 import { formatCurrency, formatFormatLabel } from '../../utils/format';
 
 export const AdminPaymentsPage: React.FC = () => {
-  useDocumentTitle('Pricing & Revenue — LearnHub Admin');
+  useDocumentTitle('Pricing & Revenue — OU Learning Hub Admin');
   const { showToast } = useToast();
 
   const [purchases, setPurchases] = useState<Purchase[]>([]);

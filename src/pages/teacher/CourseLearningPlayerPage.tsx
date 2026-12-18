@@ -50,7 +50,7 @@ export const CourseLearningPlayerPage: React.FC = () => {
   const [noteInput, setNoteInput] = useState('');
   const [qaInput, setQaInput] = useState('');
 
-  useDocumentTitle(course ? `${course.title} — Course Player | LearnHub` : 'Course Player — LearnHub');
+  useDocumentTitle(course ? `${course.title} — Course Player | OU Learning Hub` : 'Course Player — OU Learning Hub');
 
   useEffect(() => {
     const teacherId = user?.id || 'usr-teacher-1';
@@ -178,7 +178,7 @@ export const CourseLearningPlayerPage: React.FC = () => {
 
   const handleDownloadMaterial = (title: string) => {
     const blob = new Blob(
-      [`LearnHub Teacher Training Resource\nCourse: ${course.title}\nFile: ${title}\nDownloaded by: ${user?.name || 'Teacher'}`],
+      [`OU Learning Hub Teacher Training Resource\nCourse: ${course.title}\nFile: ${title}\nDownloaded by: ${user?.name || 'Teacher'}`],
       { type: 'text/plain;charset=utf-8' }
     );
     const url = URL.createObjectURL(blob);
@@ -207,14 +207,14 @@ export const CourseLearningPlayerPage: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface">
       {/* Player Top Bar */}
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-light-surface-container bg-light-surface-container-lowest px-6">
-        <div className="flex items-center gap-4 min-w-0">
+      <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-2 sm:gap-4 border-b border-light-surface-container bg-light-surface-container-lowest px-4 sm:px-6 py-2">
+        <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
           <Link
             to="/teacher/dashboard"
-            className="inline-flex items-center gap-2 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 sm:gap-2 rounded border border-light-outline-variant bg-light-surface-container-lowest px-2.5 sm:px-3 py-1.5 font-label text-label-md sm:text-label-lg text-light-on-surface hover:bg-light-surface-container-low transition-colors shrink-0"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Dashboard</span>
+            <span className="hidden sm:inline">Dashboard</span>
           </Link>
           <div className="min-w-0">
             <p className="font-title text-title-md text-light-on-surface truncate">{course.title}</p>
@@ -313,15 +313,15 @@ export const CourseLearningPlayerPage: React.FC = () => {
                     alt={currentLesson?.title || course.title}
                     className="h-full w-full object-cover opacity-85"
                   />
-                  <div className="absolute inset-0 bg-dark-surface/40 flex flex-col justify-between p-5">
+                  <div className="absolute inset-0 bg-dark-surface/40 flex flex-col justify-between p-2.5 sm:p-5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-dark-surface-container-low px-3 py-1 font-label text-label-md text-dark-on-surface">
+                      <span className="rounded-full bg-dark-surface-container-low px-2.5 sm:px-3 py-1 font-label text-label-sm sm:text-label-md text-dark-on-surface truncate max-w-[65%]">
                         {isLessonOffline ? 'Offline Ready' : `EMRC Osmania · HD ${quality}`}
                       </span>
                       <div className="flex items-center gap-2">
                         {isLessonOffline && (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-success px-3 py-1 font-label text-label-md text-on-success">
-                            <CheckCircle2 className="h-3.5 w-3.5" /> Downloaded for Offline
+                          <span className="inline-flex items-center gap-1 rounded-full bg-success px-2.5 py-1 font-label text-label-sm sm:text-label-md text-on-success">
+                            <CheckCircle2 className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Downloaded for</span> Offline
                           </span>
                         )}
                       </div>
@@ -333,18 +333,18 @@ export const CourseLearningPlayerPage: React.FC = () => {
                         type="button"
                         onClick={() => setIsPlaying((p) => !p)}
                         aria-label="Play or pause video"
-                        className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-light-primary text-light-on-primary shadow-md hover:bg-primary-800 transition-transform hover:scale-105"
+                        className="inline-flex h-12 w-12 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-light-primary text-light-on-primary shadow-md hover:bg-primary-800 transition-transform hover:scale-105"
                       >
                         {isPlaying ? (
-                          <Pause className="h-7 w-7 fill-current" />
+                          <Pause className="h-6 w-6 sm:h-7 sm:w-7 fill-current" />
                         ) : (
-                          <Play className="h-7 w-7 fill-current ml-0.5" />
+                          <Play className="h-6 w-6 sm:h-7 sm:w-7 fill-current ml-0.5" />
                         )}
                       </button>
                     </div>
 
                     {/* Bottom Video Controls */}
-                    <div className="flex flex-col gap-2.5 rounded-md bg-dark-surface-container-lowest/95 px-4 py-3">
+                    <div className="flex flex-col gap-1.5 sm:gap-2.5 rounded-md bg-dark-surface-container-lowest/95 px-2.5 sm:px-4 py-2 sm:py-3">
                       <input
                         type="range"
                         min={0}
@@ -354,30 +354,30 @@ export const CourseLearningPlayerPage: React.FC = () => {
                         aria-label="Seek video"
                         className="w-full accent-light-primary cursor-pointer"
                       />
-                      <div className="flex items-center justify-between gap-4 flex-wrap">
-                        <div className="flex items-center gap-3">
+                      <div className="flex items-center justify-between gap-2 sm:gap-4 flex-wrap">
+                        <div className="flex items-center gap-2 sm:gap-3">
                           <button
                             type="button"
                             onClick={handlePrev}
                             disabled={currentIndex <= 0}
-                            className="inline-flex items-center gap-1 font-label text-label-md text-dark-on-surface hover:text-dark-primary disabled:opacity-40"
+                            className="inline-flex items-center gap-1 font-label text-label-sm sm:text-label-md text-dark-on-surface hover:text-dark-primary disabled:opacity-40"
                           >
-                            <SkipBack className="h-4 w-4" /> Prev
+                            <SkipBack className="h-4 w-4" /> <span className="hidden sm:inline">Prev</span>
                           </button>
                           <button
                             type="button"
                             onClick={handleNext}
                             disabled={currentIndex >= flatLessons.length - 1}
-                            className="inline-flex items-center gap-1 font-label text-label-md text-dark-on-surface hover:text-dark-primary disabled:opacity-40"
+                            className="inline-flex items-center gap-1 font-label text-label-sm sm:text-label-md text-dark-on-surface hover:text-dark-primary disabled:opacity-40"
                           >
-                            Next <SkipForward className="h-4 w-4" />
+                            <span className="hidden sm:inline">Next</span> <SkipForward className="h-4 w-4" />
                           </button>
-                          <span className="font-mono text-mono-md tabular-nums text-dark-on-surface ml-2">
+                          <span className="font-mono text-label-sm sm:text-mono-md tabular-nums text-dark-on-surface ml-1 sm:ml-2">
                             {formattedTime}
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-1.5 sm:gap-3">
                           <select
                             value={speed}
                             onChange={(e) => setSpeed(e.target.value)}
@@ -512,7 +512,7 @@ export const CourseLearningPlayerPage: React.FC = () => {
 
             {activeTab === 'notes' && (
               <div className="pt-6 flex flex-col gap-4">
-                <form onSubmit={handleAddNote} className="flex gap-3">
+                <form onSubmit={handleAddNote} className="flex flex-col sm:flex-row gap-3">
                   <input
                     type="text"
                     value={noteInput}
@@ -554,7 +554,7 @@ export const CourseLearningPlayerPage: React.FC = () => {
                   course.materials.map((mat) => (
                     <div
                       key={mat.id}
-                      className="flex items-center justify-between gap-4 rounded border border-light-surface-container bg-light-surface p-4"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded border border-light-surface-container bg-light-surface p-4"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <FileText className="h-5 w-5 text-light-primary shrink-0" />
@@ -582,7 +582,7 @@ export const CourseLearningPlayerPage: React.FC = () => {
 
             {activeTab === 'qa' && (
               <div className="pt-6 flex flex-col gap-4">
-                <form onSubmit={handleAskQuestion} className="flex gap-3">
+                <form onSubmit={handleAskQuestion} className="flex flex-col sm:flex-row gap-3">
                   <input
                     type="text"
                     value={qaInput}

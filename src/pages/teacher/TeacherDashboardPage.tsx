@@ -13,7 +13,7 @@ import { Course, DashboardAnalytics, Enrollment, LiveSession } from '../../types
 import { formatCurrency, formatFormatLabel } from '../../utils/format';
 
 export const TeacherDashboardPage: React.FC = () => {
-  useDocumentTitle('Teacher Dashboard — LearnHub');
+  useDocumentTitle('Teacher Dashboard — OU Learning Hub');
   const { user } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();

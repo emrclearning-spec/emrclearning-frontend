@@ -10,7 +10,7 @@ import { services } from '../../services';
 import { Course, Enrollment } from '../../types';
 
 export const TeacherProfilePage: React.FC = () => {
-  useDocumentTitle('Teacher Profile & Certificates — LearnHub');
+  useDocumentTitle('Teacher Profile & Certificates — OU Learning Hub');
   const { user, updateProfile } = useAuth();
   const { showToast } = useToast();
 
