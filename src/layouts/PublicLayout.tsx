@@ -29,6 +29,18 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
     }
   };
 
+  const scrollToSection = (sectionId: string) => {
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      navigate('/');
+      setTimeout(() => {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+      }, 150);
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface">
       <header className="sticky top-0 z-30 border-b border-light-surface-container bg-light-surface-container-lowest">
@@ -41,30 +53,34 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
               <span className="font-headline text-title-lg text-light-on-surface">LearnHub</span>
             </Link>
             <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
-              <a
-                href="/#categories"
+              <button
+                type="button"
+                onClick={() => scrollToSection('categories')}
                 className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors"
               >
                 Training Tracks
-              </a>
-              <a
-                href="/#featured"
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('featured')}
                 className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors"
               >
                 Training Videos
-              </a>
-              <a
-                href="/#instructors"
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('instructors')}
                 className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors"
               >
                 Master Trainers
-              </a>
-              <a
-                href="/#pricing"
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('pricing')}
                 className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors"
               >
                 Online · Offline · Live
-              </a>
+              </button>
             </nav>
           </div>
 
