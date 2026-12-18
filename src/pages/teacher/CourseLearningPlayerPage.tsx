@@ -45,6 +45,9 @@ export const CourseLearningPlayerPage: React.FC = () => {
   const [speed, setSpeed] = useState('1x');
   const [quality, setQuality] = useState('1080p');
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
+  const [quizSubmitted, setQuizSubmitted] = useState(false);
+  const [showQuizVideo, setShowQuizVideo] = useState(false);
 
   // Forms
   const [noteInput, setNoteInput] = useState('');
@@ -194,6 +197,8 @@ export const CourseLearningPlayerPage: React.FC = () => {
     if (currentIndex > 0) {
       setActiveLessonId(flatLessons[currentIndex - 1].lesson.id);
       setScrubPercent(0);
+      setQuizSubmitted(false);
+      setShowQuizVideo(false);
     }
   };
 
@@ -201,6 +206,8 @@ export const CourseLearningPlayerPage: React.FC = () => {
     if (currentIndex < flatLessons.length - 1) {
       setActiveLessonId(flatLessons[currentIndex + 1].lesson.id);
       setScrubPercent(0);
+      setQuizSubmitted(false);
+      setShowQuizVideo(false);
     }
   };
 
@@ -268,10 +275,167 @@ export const CourseLearningPlayerPage: React.FC = () => {
       {/* Main Split Workspace: Video + Tabs (Left) | Curriculum Sidebar (Right) */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12">
         <main className={`${isFullscreen ? 'lg:col-span-12' : 'lg:col-span-8'} flex flex-col`}>
-          {/* Video Stage */}
+          {/* Video / Quiz Stage */}
           <div className="relative bg-dark-surface-container-lowest text-dark-on-surface">
+            {currentLesson?.type === 'quiz' &&
+            currentLesson.quizQuestions &&
+            currentLesson.quizQuestions.length > 0 &&
+            !showQuizVideo ? (
+              <div className="p-5 sm:p-8 bg-light-surface text-light-on-surface border-b border-light-surface-container">
+                <div className="max-w-3xl mx-auto flex flex-col gap-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-light-primary-container px-2.5 py-0.5 font-label text-label-sm text-light-on-primary-container">
+                        Checkpoint Quiz · Pass {currentLesson.passingScorePercent ?? 70}%
+                      </span>
+                      <h2 className="font-headline text-headline-md text-light-on-surface mt-1">
+                        {currentLesson.title}
+                      </h2>
+                    </div>
+                    {currentLesson.quizUrl && (
+                      <a
+                        href={currentLesson.quizUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded border border-light-primary bg-light-surface-container-lowest px-3 py-1.5 font-label text-label-md text-light-primary hover:bg-light-primary hover:text-light-on-primary transition-colors"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                        <span>Open Quiz URL</span>
+                      </a>
+                    )}
+                    {currentLesson.youtubeVideoId && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowQuizVideo(true);
+                          setIsPlaying(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 font-label text-label-md text-light-primary hover:border-light-primary"
+                      >
+                        <Play className="h-4 w-4" />
+                        <span>Watch Walkthrough Video</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-3">
+                    {currentLesson.quizQuestions.map((q, qIdx) => (
+                      <div
+                        key={q.id}
+                        className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-4 flex flex-col gap-2.5"
+                      >
+                        <p className="font-title text-title-sm text-light-on-surface">
+                          Q{qIdx + 1}. {q.prompt}
+                        </p>
+                        <div className="flex flex-col gap-2">
+                          {q.options.map((opt, optIdx) => {
+                            const chosen = quizAnswers[q.id] === optIdx;
+                            const isCorrect = q.correctOptionIndex === optIdx;
+                            return (
+                              <label
+                                key={optIdx}
+                                className={`flex items-center gap-2.5 rounded border px-3 py-2 cursor-pointer font-body text-body-sm transition-colors ${
+                                  quizSubmitted && isCorrect
+                                    ? 'border-success bg-success-container/30 text-light-on-surface'
+                                    : quizSubmitted && chosen && !isCorrect
+                                    ? 'border-light-error bg-light-error-container/30 text-light-on-surface'
+                                    : chosen
+                                    ? 'border-light-primary bg-light-primary-container/25'
+                                    : 'border-light-surface-container bg-light-surface'
+                                }`}
+                              >
+                                <input
+                                  type="radio"
+                                  name={`player-quiz-${q.id}`}
+                                  checked={chosen}
+                                  onChange={() => {
+                                    setQuizAnswers((prev) => ({ ...prev, [q.id]: optIdx }));
+                                    setQuizSubmitted(false);
+                                  }}
+                                  className="text-light-primary focus:ring-light-primary"
+                                />
+                                <span>{opt}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                        {quizSubmitted && q.explanation && (
+                          <p className="font-body text-body-sm text-light-on-surface-variant bg-light-surface px-3 py-2 rounded">
+                            {q.explanation}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const questions = currentLesson.quizQuestions || [];
+                        const correct = questions.reduce(
+                          (acc, q) => acc + (quizAnswers[q.id] === q.correctOptionIndex ? 1 : 0),
+                          0
+                        );
+                        const pct = Math.round((correct / Math.max(1, questions.length)) * 100);
+                        setQuizSubmitted(true);
+                        const passMark = currentLesson.passingScorePercent ?? 70;
+                        if (pct >= passMark) {
+                          if (!completedIds.includes(currentLesson.id)) {
+                            handleToggleLessonComplete(currentLesson.id);
+                          }
+                          showToast(`Quiz passed with ${pct}%!`);
+                        } else {
+                          showToast(`Scored ${pct}%. Need ${passMark}% to pass.`, 'info');
+                        }
+                      }}
+                      className="rounded bg-light-primary px-5 py-2.5 font-label text-label-lg text-light-on-primary hover:bg-primary-800"
+                    >
+                      Submit Quiz Answers
+                    </button>
+
+                    {quizSubmitted && (
+                      <span className="font-label text-label-lg text-light-primary">
+                        Score:{' '}
+                        {currentLesson.quizQuestions.reduce(
+                          (acc, q) => acc + (quizAnswers[q.id] === q.correctOptionIndex ? 1 : 0),
+                          0
+                        )}
+                        /{currentLesson.quizQuestions.length} (
+                        {Math.round(
+                          (currentLesson.quizQuestions.reduce(
+                            (acc, q) => acc + (quizAnswers[q.id] === q.correctOptionIndex ? 1 : 0),
+                            0
+                          ) /
+                            Math.max(1, currentLesson.quizQuestions.length)) *
+                            100
+                        )}
+                        %)
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
             <div className="relative aspect-video w-full overflow-hidden">
-              {isPlaying && currentLesson?.youtubeVideoId ? (
+              {currentLesson?.type === 'quiz' && showQuizVideo && (
+                <button
+                  type="button"
+                  onClick={() => setShowQuizVideo(false)}
+                  className="absolute left-3 top-3 z-20 rounded-full bg-light-primary px-3 py-1 font-label text-label-sm text-light-on-primary shadow"
+                >
+                  Back to Quiz Questions
+                </button>
+              )}
+              {isPlaying && currentLesson?.uploadedVideoUrl ? (
+                <video
+                  key={currentLesson.uploadedVideoUrl}
+                  src={currentLesson.uploadedVideoUrl}
+                  controls
+                  autoPlay
+                  className="h-full w-full"
+                />
+              ) : isPlaying && currentLesson?.youtubeVideoId ? (
                 <>
                   <iframe
                     key={currentLesson.youtubeVideoId}
@@ -414,6 +578,7 @@ export const CourseLearningPlayerPage: React.FC = () => {
                 </>
               )}
             </div>
+            )}
           </div>
 
           {/* Tabs Section below Video */}
@@ -660,6 +825,8 @@ export const CourseLearningPlayerPage: React.FC = () => {
                               onClick={() => {
                                 setActiveLessonId(lesson.id);
                                 setScrubPercent(0);
+                                setQuizSubmitted(false);
+                                setShowQuizVideo(false);
                               }}
                               className={`flex items-center gap-3 px-5 py-3 cursor-pointer transition-colors ${
                                 isActive

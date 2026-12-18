@@ -32,6 +32,14 @@ export interface Category {
   videoCount: number;
 }
 
+export interface QuizQuestion {
+  id: string;
+  prompt: string;
+  options: string[];
+  correctOptionIndex: number;
+  explanation?: string;
+}
+
 export interface CourseLesson {
   id: string;
   title: string;
@@ -42,6 +50,12 @@ export interface CourseLesson {
   fileSize?: string;
   summary?: string;
   youtubeVideoId?: string;
+  uploadedVideoUrl?: string;
+  uploadedFileName?: string;
+  pdfUrl?: string;
+  quizUrl?: string;
+  quizQuestions?: QuizQuestion[];
+  passingScorePercent?: number;
 }
 
 export interface CourseModule {

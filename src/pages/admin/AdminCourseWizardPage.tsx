@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getYoutubeThumbnail, STITCH_IMAGES } from '../../assets/images';
+import { AddLessonModal } from '../../components/modals/AddLessonModal';
 import { CurriculumItemPreviewModal } from '../../components/modals/CurriculumItemPreviewModal';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadingState } from '../../components/ui/LoadingState';
@@ -127,19 +128,37 @@ export const AdminCourseWizardPage: React.FC = () => {
           id: 'les-wiz-3',
           title: '1.3 Formative Assessment Checkpoint Quiz',
           type: 'quiz',
-          duration: '5 questions',
+          duration: '1 question',
           durationMinutes: 10,
+          passingScorePercent: 70,
           youtubeVideoId: '70Qm8zwO_0w',
           summary: 'Quick self-assessment to check mastery before moving forward.',
+          quizQuestions: [
+            {
+              id: 'qq-wiz-init-1',
+              prompt: 'Which rubric strategy gives students clear, actionable formative feedback?',
+              options: [
+                'Single-point rubric aligned to measurable outcomes',
+                'Unweighted score without comments',
+                'Once-a-semester summative rank only',
+                'Peer grading without criteria',
+              ],
+              correctOptionIndex: 0,
+              explanation:
+                'Single-point rubrics highlight strengths and next steps aligned with learning objectives.',
+            },
+          ],
         },
       ],
     },
   ]);
   const [materials, setMaterials] = useState<CourseMaterial[]>([]);
-  const [newLessonTitle, setNewLessonTitle] = useState('');
-  const [newLessonType, setNewLessonType] = useState<'video' | 'pdf' | 'quiz'>('video');
-  const [newLessonModuleId, setNewLessonModuleId] = useState('mod-wiz-1');
-  const [newLessonYoutubeUrl, setNewLessonYoutubeUrl] = useState('');
+  const [addLessonModuleId, setAddLessonModuleId] = useState<string | null>(null);
+  const [dragSource, setDragSource] = useState<{ moduleId: string; lessonId: string } | null>(null);
+  const [dragOverTarget, setDragOverTarget] = useState<{
+    moduleId: string;
+    lessonId?: string;
+  } | null>(null);
   const [newMaterialTitle, setNewMaterialTitle] = useState('');
   const [newMaterialType, setNewMaterialType] = useState<CourseMaterial['fileType']>('PDF');
   const [newMaterialDesc, setNewMaterialDesc] = useState('');
@@ -194,9 +213,6 @@ export const AdminCourseWizardPage: React.FC = () => {
         setYoutubePlaylistUrl(existing.youtubePlaylistUrl || '');
         setModules(existing.modules.length > 0 ? existing.modules : []);
         setMaterials(existing.materials || []);
-        if (existing.modules[0]) {
-          setNewLessonModuleId(existing.modules[0].id);
-        }
         const firstVideo = existing.modules
           .flatMap((m) => m.lessons)
           .find((l) => Boolean(l.youtubeVideoId))?.youtubeVideoId;
@@ -321,41 +337,63 @@ export const AdminCourseWizardPage: React.FC = () => {
     );
   };
 
-  const handleAddLesson = () => {
-    const targetMod = modules.find((m) => m.id === newLessonModuleId) || modules[0];
-    if (!targetMod) {
-      showToast('Please add a module before adding lessons.', 'error');
-      return;
-    }
-    const itemNum = targetMod.lessons.length + 1;
-    const defaultLabel =
-      newLessonType === 'quiz'
-        ? `${itemNum}. Module Checkpoint Quiz`
-        : newLessonType === 'pdf'
-        ? `${itemNum}. Educator Handout (PDF)`
-        : `${itemNum}. EMRC Training Video`;
-    const label = newLessonTitle.trim() || defaultLabel;
-    const parsedYtId = extractYoutubeId(newLessonYoutubeUrl) || fallbackVideoId;
-    const lesson: CourseLesson = {
-      id: `les-wiz-${Date.now()}`,
-      title: label,
-      type: newLessonType,
-      duration: newLessonType === 'quiz' ? '5 questions' : newLessonType === 'pdf' ? 'PDF · 1.5 MB' : '15:00',
-      durationMinutes: 15,
-      fileSize: newLessonType === 'pdf' ? '1.5 MB' : undefined,
-      youtubeVideoId: parsedYtId,
-    };
+  const handleCreateLesson = (targetModId: string, lesson: CourseLesson) => {
     setModules((prev) =>
-      prev.map((m) => (m.id === targetMod.id ? { ...m, lessons: [...m.lessons, lesson] } : m))
+      prev.map((m) => (m.id === targetModId ? { ...m, lessons: [...m.lessons, lesson] } : m))
     );
-    setNewLessonTitle('');
-    setNewLessonYoutubeUrl('');
     setErrors((prev) => {
       const next = { ...prev };
       delete next.curriculum;
       return next;
     });
-    showToast('Lesson added to curriculum. Click it to preview video.');
+    showToast(`Added "${lesson.title}" to module.`);
+  };
+
+  const handleDropLesson = (targetModuleId: string, targetLessonId?: string) => {
+    if (!dragSource) return;
+    if (dragSource.moduleId === targetModuleId && dragSource.lessonId === targetLessonId) {
+      setDragSource(null);
+      setDragOverTarget(null);
+      return;
+    }
+
+    let movedLesson: CourseLesson | undefined;
+    const withoutSource = modules.map((m) => {
+      if (m.id !== dragSource.moduleId) return m;
+      movedLesson = m.lessons.find((l) => l.id === dragSource.lessonId);
+      return {
+        ...m,
+        lessons: m.lessons.filter((l) => l.id !== dragSource.lessonId),
+      };
+    });
+
+    if (!movedLesson) {
+      setDragSource(null);
+      setDragOverTarget(null);
+      return;
+    }
+
+    const updatedModules = withoutSource.map((m) => {
+      if (m.id !== targetModuleId) return m;
+      const nextLessons = [...m.lessons];
+      if (targetLessonId) {
+        const idx = nextLessons.findIndex((l) => l.id === targetLessonId);
+        if (idx >= 0) {
+          nextLessons.splice(idx, 0, movedLesson!);
+          return { ...m, lessons: nextLessons };
+        }
+      }
+      nextLessons.push(movedLesson!);
+      return { ...m, lessons: nextLessons };
+    });
+
+    setModules(updatedModules);
+    const targetModTitle = modules.find((m) => m.id === targetModuleId)?.title || 'target module';
+    if (dragSource.moduleId !== targetModuleId) {
+      showToast(`Moved "${movedLesson.title}" to ${targetModTitle}.`, 'info');
+    }
+    setDragSource(null);
+    setDragOverTarget(null);
   };
 
   const handleRemoveLesson = (modId: string, lessonId: string) => {
@@ -390,7 +428,6 @@ export const AdminCourseWizardPage: React.FC = () => {
         lessons: [],
       },
     ]);
-    setNewLessonModuleId(newId);
   };
 
   const handleRenameModule = (modId: string, newTitle: string) => {
@@ -404,9 +441,6 @@ export const AdminCourseWizardPage: React.FC = () => {
     }
     const nextModules = modules.filter((m) => m.id !== modId);
     setModules(nextModules);
-    if (newLessonModuleId === modId && nextModules[0]) {
-      setNewLessonModuleId(nextModules[0].id);
-    }
   };
 
   const handleAddMaterial = () => {
@@ -1026,177 +1060,225 @@ export const AdminCourseWizardPage: React.FC = () => {
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 rounded-md border border-light-surface-container bg-light-surface p-4">
-              <input
-                type="text"
-                value={newLessonTitle}
-                onChange={(e) => setNewLessonTitle(e.target.value)}
-                placeholder="New lesson title (e.g., 1.3 Classroom Observation Checklist)"
-                className="lg:col-span-4 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2 font-body text-body-md text-light-on-surface"
-              />
-              <select
-                value={newLessonModuleId}
-                onChange={(e) => setNewLessonModuleId(e.target.value)}
-                aria-label="Target module"
-                className="lg:col-span-3 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-md text-light-on-surface"
-              >
-                {modules.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.title || 'Untitled Module'}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={newLessonType}
-                onChange={(e) => setNewLessonType(e.target.value as 'video' | 'pdf' | 'quiz')}
-                aria-label="Lesson type"
-                className="lg:col-span-2 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-md text-light-on-surface"
-              >
-                <option value="video">Video Lesson</option>
-                <option value="pdf">PDF Handout</option>
-                <option value="quiz">Checkpoint Quiz</option>
-              </select>
-              <input
-                type="text"
-                value={newLessonYoutubeUrl}
-                onChange={(e) => setNewLessonYoutubeUrl(e.target.value)}
-                placeholder="YouTube URL / ID"
-                aria-label="YouTube Video URL or ID"
-                className="lg:col-span-2 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-mono text-mono-md text-light-on-surface"
-              />
-              <button
-                type="button"
-                onClick={handleAddLesson}
-                className="lg:col-span-1 inline-flex items-center justify-center gap-1.5 rounded bg-light-primary px-3 py-2 font-label text-label-lg text-light-on-primary hover:bg-primary-800"
-              >
-                <Plus className="h-4 w-4" />
-                <span className="lg:hidden">Add Lesson</span>
-                <span className="hidden lg:inline">Add</span>
-              </button>
-            </div>
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              Tip: Click <strong>+ Add Lesson</strong> on any module to add a Video, PDF, or Quiz,
+              or drag items using the handle icon to move them between modules.
+            </p>
 
-            {modules.map((mod) => (
-              <div
-                key={mod.id}
-                className="rounded-md border border-light-surface-container bg-light-surface p-4 sm:p-5 flex flex-col gap-3"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <input
-                    type="text"
-                    value={mod.title}
-                    onChange={(e) => handleRenameModule(mod.id, e.target.value)}
-                    aria-label="Module title"
-                    className="flex-1 rounded border border-transparent hover:border-light-outline-variant focus:border-light-primary bg-transparent focus:bg-light-surface-container-lowest px-2 py-1 font-title text-title-md text-light-on-surface focus:outline-none"
-                  />
-                  <div className="flex items-center gap-3 shrink-0 px-2 sm:px-0">
-                    <span className="font-body text-body-sm text-light-on-surface-variant">
-                      {mod.lessons.length} items · Click item to play video
-                    </span>
-                    {modules.length > 1 && (
+            {modules.map((mod) => {
+              const isModuleDropTarget =
+                dragSource !== null &&
+                dragOverTarget?.moduleId === mod.id &&
+                !dragOverTarget.lessonId;
+
+              return (
+                <div
+                  key={mod.id}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (dragSource) {
+                      setDragOverTarget((prev) =>
+                        prev?.moduleId === mod.id && !prev.lessonId ? prev : { moduleId: mod.id }
+                      );
+                    }
+                  }}
+                  onDragLeave={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      setDragOverTarget((prev) => (prev?.moduleId === mod.id ? null : prev));
+                    }
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    handleDropLesson(mod.id);
+                  }}
+                  className={`rounded-md border p-4 sm:p-5 flex flex-col gap-3 transition-colors ${
+                    isModuleDropTarget
+                      ? 'border-light-primary bg-light-primary-container/20 ring-2 ring-light-primary/30'
+                      : 'border-light-surface-container bg-light-surface'
+                  }`}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <input
+                      type="text"
+                      value={mod.title}
+                      onChange={(e) => handleRenameModule(mod.id, e.target.value)}
+                      aria-label="Module title"
+                      className="flex-1 rounded border border-transparent hover:border-light-outline-variant focus:border-light-primary bg-transparent focus:bg-light-surface-container-lowest px-2 py-1 font-title text-title-md text-light-on-surface focus:outline-none"
+                    />
+                    <div className="flex items-center gap-2.5 shrink-0 px-2 sm:px-0">
+                      <span className="font-body text-body-sm text-light-on-surface-variant">
+                        {mod.lessons.length} items
+                      </span>
                       <button
                         type="button"
-                        onClick={() => handleRemoveModule(mod.id)}
-                        aria-label={`Delete module ${mod.title}`}
-                        className="text-light-outline hover:text-light-error"
+                        onClick={() => setAddLessonModuleId(mod.id)}
+                        title={`Add lesson to ${mod.title}`}
+                        aria-label={`Add lesson to ${mod.title}`}
+                        className="inline-flex items-center gap-1 rounded bg-light-primary px-2.5 py-1.5 font-label text-label-sm text-light-on-primary hover:bg-primary-800 transition-colors"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Add Lesson</span>
                       </button>
-                    )}
+                      {modules.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveModule(mod.id)}
+                          aria-label={`Delete module ${mod.title}`}
+                          className="text-light-outline hover:text-light-error p-1"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                {mod.lessons.length === 0 ? (
-                  <p className="rounded border border-dashed border-light-outline-variant bg-light-surface-container-lowest px-4 py-4 text-center font-body text-body-sm text-light-outline">
-                    No items in this module yet. Use the bar above to add a Video, PDF, or Quiz.
-                  </p>
-                ) : (
-                  <div className="flex flex-col gap-2.5">
-                    {mod.lessons.map((lesson, idx) => (
-                      <div
-                        key={lesson.id}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => setPreviewTarget({ moduleId: mod.id, lessonId: lesson.id })}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            setPreviewTarget({ moduleId: mod.id, lessonId: lesson.id });
-                          }
-                        }}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 rounded border border-light-surface-container bg-light-surface-container-lowest px-4 py-3 cursor-pointer hover:border-light-primary hover:bg-light-primary-container/10 transition-colors"
+                  {mod.lessons.length === 0 ? (
+                    <div className="rounded border border-dashed border-light-outline-variant bg-light-surface-container-lowest px-4 py-5 text-center flex flex-col items-center gap-2">
+                      <p className="font-body text-body-sm text-light-outline">
+                        No items in this module yet. Drop a lesson here or click + Add Lesson.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setAddLessonModuleId(mod.id)}
+                        className="inline-flex items-center gap-1.5 rounded border border-light-primary px-3 py-1.5 font-label text-label-sm text-light-primary hover:bg-light-primary-container/20"
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <GripVertical className="h-4 w-4 text-light-outline shrink-0" />
-                          {lesson.type === 'pdf' ? (
-                            <FileText className="h-4 w-4 text-light-secondary shrink-0" />
-                          ) : lesson.type === 'quiz' ? (
-                            <HelpCircle className="h-4 w-4 text-light-primary shrink-0" />
-                          ) : (
-                            <PlayCircle className="h-4 w-4 text-light-primary shrink-0" />
-                          )}
-                          <span className="font-body text-body-md text-light-on-surface truncate">
-                            {lesson.title}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 flex-wrap">
-                          {lesson.isFreePreview && (
-                            <span className="rounded-full bg-light-primary-container px-2.5 py-0.5 font-label text-label-md text-light-on-primary-container">
-                              Free Preview
-                            </span>
-                          )}
-                          <span className="inline-flex items-center gap-1 rounded bg-light-surface px-2.5 py-1 font-label text-label-sm text-light-primary border border-light-surface-container">
-                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>
-                              {lesson.type === 'video'
-                                ? 'Watch Video'
-                                : lesson.type === 'quiz'
-                                ? 'Quiz & Video'
-                                : 'PDF & Video'}
-                            </span>
-                          </span>
-                          <span className="font-mono text-mono-md text-light-outline">{lesson.duration}</span>
-                          <button
-                            type="button"
-                            disabled={idx === 0}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleMoveLesson(mod.id, idx, -1);
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Add Video, PDF, or Quiz</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-2.5">
+                      {mod.lessons.map((lesson, idx) => {
+                        const isBeingDragged = dragSource?.lessonId === lesson.id;
+                        const isDropBefore =
+                          dragSource !== null &&
+                          dragOverTarget?.moduleId === mod.id &&
+                          dragOverTarget?.lessonId === lesson.id &&
+                          dragSource.lessonId !== lesson.id;
+
+                        return (
+                          <div
+                            key={lesson.id}
+                            role="button"
+                            tabIndex={0}
+                            draggable
+                            onDragStart={(e) => {
+                              e.dataTransfer.effectAllowed = 'move';
+                              e.dataTransfer.setData('text/plain', lesson.id);
+                              setDragSource({ moduleId: mod.id, lessonId: lesson.id });
                             }}
-                            aria-label="Move item up"
-                            className="text-light-outline hover:text-light-primary disabled:opacity-30"
-                          >
-                            <ArrowUp className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={idx === mod.lessons.length - 1}
-                            onClick={(e) => {
+                            onDragOver={(e) => {
+                              e.preventDefault();
                               e.stopPropagation();
-                              handleMoveLesson(mod.id, idx, 1);
+                              if (dragSource && dragSource.lessonId !== lesson.id) {
+                                setDragOverTarget({ moduleId: mod.id, lessonId: lesson.id });
+                              }
                             }}
-                            aria-label="Move item down"
-                            className="text-light-outline hover:text-light-primary disabled:opacity-30"
-                          >
-                            <ArrowDown className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
+                            onDrop={(e) => {
+                              e.preventDefault();
                               e.stopPropagation();
-                              handleRemoveLesson(mod.id, lesson.id);
+                              handleDropLesson(mod.id, lesson.id);
                             }}
-                            aria-label={`Remove ${lesson.title}`}
-                            className="text-light-outline hover:text-light-error"
+                            onDragEnd={() => {
+                              setDragSource(null);
+                              setDragOverTarget(null);
+                            }}
+                            onClick={() => setPreviewTarget({ moduleId: mod.id, lessonId: lesson.id })}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setPreviewTarget({ moduleId: mod.id, lessonId: lesson.id });
+                              }
+                            }}
+                            className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 rounded border bg-light-surface-container-lowest px-4 py-3 cursor-pointer transition-all ${
+                              isBeingDragged
+                                ? 'opacity-50 border-dashed border-light-primary'
+                                : isDropBefore
+                                ? 'border-light-primary ring-2 ring-light-primary/30'
+                                : 'border-light-surface-container hover:border-light-primary hover:bg-light-primary-container/10'
+                            }`}
                           >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
+                            <div className="flex items-center gap-3 min-w-0">
+                              <span
+                                title="Drag to reorder or move to another module"
+                                className="cursor-grab active:cursor-grabbing text-light-outline hover:text-light-primary shrink-0"
+                              >
+                                <GripVertical className="h-4 w-4" />
+                              </span>
+                              {lesson.type === 'pdf' ? (
+                                <FileText className="h-4 w-4 text-light-secondary shrink-0" />
+                              ) : lesson.type === 'quiz' ? (
+                                <HelpCircle className="h-4 w-4 text-light-primary shrink-0" />
+                              ) : (
+                                <PlayCircle className="h-4 w-4 text-light-primary shrink-0" />
+                              )}
+                              <span className="font-body text-body-md text-light-on-surface truncate">
+                                {lesson.title}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 flex-wrap">
+                              {lesson.isFreePreview && (
+                                <span className="rounded-full bg-light-primary-container px-2.5 py-0.5 font-label text-label-md text-light-on-primary-container">
+                                  Free Preview
+                                </span>
+                              )}
+                              <span className="inline-flex items-center gap-1 rounded bg-light-surface px-2.5 py-1 font-label text-label-sm text-light-primary border border-light-surface-container">
+                                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>
+                                  {lesson.type === 'video'
+                                    ? 'Watch Video'
+                                    : lesson.type === 'quiz'
+                                    ? 'Quiz & Video'
+                                    : 'PDF & Video'}
+                                </span>
+                              </span>
+                              <span className="font-mono text-mono-md text-light-outline">
+                                {lesson.duration}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={idx === 0}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleMoveLesson(mod.id, idx, -1);
+                                }}
+                                aria-label="Move item up"
+                                className="text-light-outline hover:text-light-primary disabled:opacity-30"
+                              >
+                                <ArrowUp className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={idx === mod.lessons.length - 1}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleMoveLesson(mod.id, idx, 1);
+                                }}
+                                aria-label="Move item down"
+                                className="text-light-outline hover:text-light-primary disabled:opacity-30"
+                              >
+                                <ArrowDown className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleRemoveLesson(mod.id, lesson.id);
+                                }}
+                                aria-label={`Remove ${lesson.title}`}
+                                className="text-light-outline hover:text-light-error"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
 
             {/* Downloadable Course Materials */}
             <div className="rounded-md border border-light-surface-container bg-light-surface p-5 flex flex-col gap-4">
@@ -1546,6 +1628,15 @@ export const AdminCourseWizardPage: React.FC = () => {
         courseTitle={title}
         fallbackVideoId={fallbackVideoId}
         onUpdateLesson={handleUpdatePreviewLesson}
+      />
+
+      <AddLessonModal
+        open={Boolean(addLessonModuleId)}
+        onClose={() => setAddLessonModuleId(null)}
+        modules={modules}
+        initialModuleId={addLessonModuleId || modules[0]?.id || ''}
+        fallbackVideoId={fallbackVideoId}
+        onCreateLesson={handleCreateLesson}
       />
 
       <Modal

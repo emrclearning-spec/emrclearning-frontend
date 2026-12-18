@@ -1,16 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import {
-  CheckCircle2,
   DownloadCloud,
   ExternalLink,
   FileText,
-  HelpCircle,
   PlayCircle,
   UploadCloud,
 } from 'lucide-react';
 import { EMRC_CHANNEL_URL } from '../../assets/images';
 import { CourseLesson } from '../../types';
 import { extractYoutubeId } from '../../utils/format';
+import { createBlankQuizQuestion, QuizBuilderPanel } from '../quiz/QuizBuilderPanel';
 import { Modal } from '../ui/Modal';
 
 interface CurriculumItemPreviewModalProps {
@@ -22,12 +21,6 @@ interface CurriculumItemPreviewModalProps {
   onUpdateLesson: (patch: Partial<CourseLesson>) => void;
 }
 
-const SAMPLE_QUIZ_OPTIONS = [
-  'Single-point criteria aligned with measurable classroom outcomes',
-  'Unweighted holistic score without student feedback comments',
-  'Memorization checklist unrelated to instructional objectives',
-];
-
 export const CurriculumItemPreviewModal: React.FC<CurriculumItemPreviewModalProps> = ({
   open,
   onClose,
@@ -37,19 +30,18 @@ export const CurriculumItemPreviewModal: React.FC<CurriculumItemPreviewModalProp
   onUpdateLesson,
 }) => {
   const [videoUrlInput, setVideoUrlInput] = useState('');
-  const [selectedQuizOption, setSelectedQuizOption] = useState<number>(0);
-  const [quizChecked, setQuizChecked] = useState(false);
 
   useEffect(() => {
     if (lesson) {
-      setVideoUrlInput(lesson.youtubeVideoId || '');
-      setSelectedQuizOption(0);
-      setQuizChecked(false);
+      setVideoUrlInput(
+        lesson.youtubeVideoId || lesson.uploadedVideoUrl || lesson.quizUrl || ''
+      );
     }
   }, [lesson?.id]);
 
   if (!lesson) return null;
 
+  const hasDirectVideo = Boolean(lesson.uploadedVideoUrl);
   const resolvedVideoId =
     extractYoutubeId(videoUrlInput) ||
     extractYoutubeId(lesson.youtubeVideoId || '') ||
@@ -60,15 +52,37 @@ export const CurriculumItemPreviewModal: React.FC<CurriculumItemPreviewModalProp
     lesson.type === 'pdf'
       ? 'PDF Handout & Walkthrough Video'
       : lesson.type === 'quiz'
-      ? 'Checkpoint Quiz & Walkthrough Video'
+      ? 'Quiz Builder & Walkthrough Video'
       : 'Video Lesson Player';
 
   const handleVideoInputChange = (val: string) => {
     setVideoUrlInput(val);
-    const parsed = extractYoutubeId(val);
-    if (parsed || !val.trim()) {
-      onUpdateLesson({ youtubeVideoId: parsed || undefined });
+    const parsedYt = extractYoutubeId(val);
+    if (parsedYt) {
+      onUpdateLesson({
+        youtubeVideoId: parsedYt,
+        uploadedVideoUrl: undefined,
+        uploadedFileName: undefined,
+      });
+    } else if (lesson.type === 'quiz') {
+      onUpdateLesson({ quizUrl: val.trim() || undefined });
+    } else if (val.trim()) {
+      onUpdateLesson({ uploadedVideoUrl: val.trim(), youtubeVideoId: undefined });
+    } else {
+      onUpdateLesson({ youtubeVideoId: undefined, uploadedVideoUrl: undefined });
     }
+  };
+
+  const handleVideoFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const objectUrl = URL.createObjectURL(file);
+    onUpdateLesson({
+      uploadedVideoUrl: objectUrl,
+      uploadedFileName: file.name,
+      youtubeVideoId: undefined,
+    });
+    setVideoUrlInput(objectUrl);
   };
 
   const handlePdfUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -78,14 +92,21 @@ export const CurriculumItemPreviewModal: React.FC<CurriculumItemPreviewModalProp
       file.size >= 1024 * 1024
         ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
         : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+    const objectUrl = URL.createObjectURL(file);
     onUpdateLesson({
       fileSize: sizeLabel,
       duration: `PDF · ${sizeLabel}`,
+      pdfUrl: objectUrl,
+      uploadedFileName: file.name,
       summary: lesson.summary || `Attached document: ${file.name}`,
     });
   };
 
   const handleDownloadSamplePdf = () => {
+    if (lesson.pdfUrl) {
+      window.open(lesson.pdfUrl, '_blank', 'noreferrer');
+      return;
+    }
     const content = [
       'OU Learning Hub — Educator Handout Preview',
       `Course: ${courseTitle || 'Untitled Training Course'}`,
@@ -117,91 +138,97 @@ export const CurriculumItemPreviewModal: React.FC<CurriculumItemPreviewModalProp
             <span className="inline-flex items-center gap-1.5 font-label text-label-md text-light-primary">
               <PlayCircle className="h-4 w-4" aria-hidden="true" />
               <span>
-                {lesson.type === 'video'
+                {hasDirectVideo && lesson.uploadedFileName
+                  ? `Uploaded Video: ${lesson.uploadedFileName}`
+                  : lesson.type === 'video'
                   ? 'Training Video Preview'
                   : `Accompanying ${lesson.type.toUpperCase()} Walkthrough Video`}
               </span>
             </span>
-            <a
-              href={`https://www.youtube.com/watch?v=${resolvedVideoId}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 font-label text-label-sm text-light-on-surface-variant hover:text-light-primary"
-            >
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Watch on YouTube</span>
-            </a>
+            <div className="flex items-center gap-3">
+              {lesson.type === 'video' && (
+                <label className="inline-flex items-center gap-1 font-label text-label-sm text-light-primary hover:underline cursor-pointer">
+                  <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Upload Video</span>
+                  <input
+                    type="file"
+                    accept="video/*"
+                    onChange={handleVideoFileUpload}
+                    className="hidden"
+                  />
+                </label>
+              )}
+              {!hasDirectVideo && (
+                <a
+                  href={`https://www.youtube.com/watch?v=${resolvedVideoId}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-label text-label-sm text-light-on-surface-variant hover:text-light-primary"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Watch on YouTube</span>
+                </a>
+              )}
+            </div>
           </div>
 
           <div className="aspect-video w-full overflow-hidden rounded-md border border-light-surface-container bg-dark-surface-container-lowest">
-            <iframe
-              key={resolvedVideoId}
-              src={`https://www.youtube.com/embed/${resolvedVideoId}?autoplay=1&rel=0`}
-              title={lesson.title}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-              className="h-full w-full border-0"
-            />
+            {hasDirectVideo && lesson.uploadedVideoUrl ? (
+              <video
+                key={lesson.uploadedVideoUrl}
+                src={lesson.uploadedVideoUrl}
+                controls
+                autoPlay
+                className="h-full w-full"
+              />
+            ) : (
+              <iframe
+                key={resolvedVideoId}
+                src={`https://www.youtube.com/embed/${resolvedVideoId}?autoplay=1&rel=0`}
+                title={lesson.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="h-full w-full border-0"
+              />
+            )}
           </div>
         </div>
 
-        {/* Interactive Quiz Preview Section */}
+        {/* Quiz External URL + Question Builder */}
         {lesson.type === 'quiz' && (
-          <div className="rounded-md border border-light-surface-container bg-light-surface p-4 flex flex-col gap-3">
-            <div className="flex items-center gap-2 text-light-primary">
-              <HelpCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <h3 className="font-title text-title-sm text-light-on-surface">
-                Checkpoint Quiz Preview ({lesson.duration})
-              </h3>
-            </div>
-            <p className="font-body text-body-sm text-light-on-surface-variant">
-              Sample Question: Which rubric element best supports rapid formative feedback in classroom practice?
-            </p>
-            <div className="flex flex-col gap-2">
-              {SAMPLE_QUIZ_OPTIONS.map((option, idx) => (
-                <label
-                  key={option}
-                  className={`flex items-start gap-2.5 rounded border px-3 py-2 cursor-pointer font-body text-body-sm transition-colors ${
-                    selectedQuizOption === idx
-                      ? 'border-light-primary bg-light-primary-container/30 text-light-on-surface'
-                      : 'border-light-surface-container bg-light-surface-container-lowest text-light-on-surface-variant'
-                  }`}
+          <div className="flex flex-col gap-3">
+            {lesson.quizUrl && (
+              <div className="rounded-md border border-light-surface-container bg-light-surface p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-label text-label-md text-light-on-surface">
+                    External Quiz / Lesson URL
+                  </p>
+                  <p className="font-mono text-mono-md text-light-primary truncate">
+                    {lesson.quizUrl}
+                  </p>
+                </div>
+                <a
+                  href={lesson.quizUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded border border-light-primary px-3 py-1.5 font-label text-label-sm text-light-primary hover:bg-light-primary hover:text-light-on-primary transition-colors"
                 >
-                  <input
-                    type="radio"
-                    name={`preview-quiz-${lesson.id}`}
-                    checked={selectedQuizOption === idx}
-                    onChange={() => {
-                      setSelectedQuizOption(idx);
-                      setQuizChecked(false);
-                    }}
-                    className="mt-0.5 text-light-primary focus:ring-light-primary"
-                  />
-                  <span>{option}</span>
-                </label>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setQuizChecked(true)}
-                className="rounded bg-light-primary px-3.5 py-1.5 font-label text-label-md text-light-on-primary hover:bg-primary-800"
-              >
-                Check Sample Answer
-              </button>
-              {quizChecked && (
-                <span
-                  className={`inline-flex items-center gap-1.5 font-label text-label-sm ${
-                    selectedQuizOption === 0 ? 'text-success' : 'text-warning'
-                  }`}
-                >
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  {selectedQuizOption === 0
-                    ? 'Correct! Single-point criteria clarify outcomes and accelerate feedback.'
-                    : 'Option 1 is recommended for EMRC formative assessment rubrics.'}
-                </span>
-              )}
-            </div>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>Open Quiz Link</span>
+                </a>
+              </div>
+            )}
+            <QuizBuilderPanel
+              questions={lesson.quizQuestions || [createBlankQuizQuestion(1)]}
+              passingScorePercent={lesson.passingScorePercent ?? 70}
+              onChangeQuestions={(nextQuestions) =>
+                onUpdateLesson({
+                  quizQuestions: nextQuestions,
+                  duration: `${nextQuestions.length} question${nextQuestions.length === 1 ? '' : 's'}`,
+                })
+              }
+              onChangePassingScore={(score) => onUpdateLesson({ passingScorePercent: score })}
+            />
           </div>
         )}
 
@@ -214,7 +241,7 @@ export const CurriculumItemPreviewModal: React.FC<CurriculumItemPreviewModalProp
               </span>
               <div className="min-w-0">
                 <h3 className="font-title text-title-sm text-light-on-surface truncate">
-                  {lesson.title}
+                  {lesson.uploadedFileName || lesson.title}
                 </h3>
                 <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
                   {lesson.summary ||
@@ -228,7 +255,7 @@ export const CurriculumItemPreviewModal: React.FC<CurriculumItemPreviewModalProp
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <label className="inline-flex items-center justify-center gap-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-label text-label-md text-light-on-surface hover:border-light-primary cursor-pointer">
                 <UploadCloud className="h-4 w-4" aria-hidden="true" />
-                <span>Attach PDF</span>
+                <span>Upload PDF</span>
                 <input
                   type="file"
                   accept=".pdf,.doc,.docx"
@@ -242,7 +269,7 @@ export const CurriculumItemPreviewModal: React.FC<CurriculumItemPreviewModalProp
                 className="inline-flex items-center justify-center gap-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-label text-label-md text-light-primary hover:border-light-primary"
               >
                 <DownloadCloud className="h-4 w-4" aria-hidden="true" />
-                <span>Download</span>
+                <span>{lesson.pdfUrl ? 'Open / Download PDF' : 'Download'}</span>
               </button>
             </div>
           </div>
@@ -262,16 +289,32 @@ export const CurriculumItemPreviewModal: React.FC<CurriculumItemPreviewModalProp
             </label>
             <label className="flex flex-col gap-1">
               <span className="font-label text-label-md text-light-on-surface">
-                YouTube Video URL or ID
+                {lesson.type === 'quiz'
+                  ? 'Lesson / Quiz URL or YouTube ID'
+                  : 'YouTube URL, Video Link, or ID'}
               </span>
               <input
                 type="text"
                 value={videoUrlInput}
                 onChange={(e) => handleVideoInputChange(e.target.value)}
-                placeholder={`e.g., ${fallbackVideoId || '0gWXWQepgK8'} or youtube.com/watch?v=...`}
+                placeholder={`e.g., ${fallbackVideoId || '0gWXWQepgK8'} or URL`}
                 className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:outline-none"
               />
             </label>
+            {lesson.type === 'pdf' && (
+              <label className="flex flex-col gap-1 sm:col-span-2">
+                <span className="font-label text-label-md text-light-on-surface">
+                  PDF Document Link URL
+                </span>
+                <input
+                  type="text"
+                  value={lesson.pdfUrl || ''}
+                  onChange={(e) => onUpdateLesson({ pdfUrl: e.target.value || undefined })}
+                  placeholder="https://osmania.ac.in/resources/handout.pdf"
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:outline-none"
+                />
+              </label>
+            )}
             <label className="flex flex-col gap-1">
               <span className="font-label text-label-md text-light-on-surface">
                 Duration / Count Label
