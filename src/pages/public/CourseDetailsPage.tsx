@@ -26,6 +26,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { PublicLayout } from '../../layouts/PublicLayout';
 import { services } from '../../services';
 import { AccessFormat, Course } from '../../types';
+import { getRelatedCourses } from '../../utils/courseRecommendations';
 import { formatCurrency } from '../../utils/format';
 
 export const CourseDetailsPage: React.FC = () => {
@@ -54,7 +55,7 @@ export const CourseDetailsPage: React.FC = () => {
       if (target) {
         setCourse(target);
         setOpenModuleIds(target.modules[0] ? { [target.modules[0].id]: true } : {});
-        setRelated(all.filter((c) => c.id !== target.id && c.status === 'published').slice(0, 2));
+        setRelated(getRelatedCourses(target, all, 3));
       }
       setLoading(false);
     });
@@ -442,14 +443,23 @@ export const CourseDetailsPage: React.FC = () => {
           </section>
         </div>
 
-        {/* Related Trainings */}
+        {/* Relevant Related Trainings */}
         <aside className="lg:col-span-4 flex flex-col gap-4">
-          <h2 className="font-headline text-headline-md text-light-on-surface">Related Trainings</h2>
+          <div>
+            <h2 className="font-headline text-headline-md text-light-on-surface">
+              {course.targetAudienceRole === 'student'
+                ? 'Relevant Related Courses'
+                : 'Relevant Related Trainings'}
+            </h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+              Matched by subject track &amp; audience
+            </p>
+          </div>
           {related.map((rel) => (
             <Link
               key={rel.id}
               to={`/courses/${rel.id}`}
-              className="flex gap-3.5 rounded-md border border-light-surface-container bg-light-surface-container-lowest p-3.5 shadow-sm hover:border-light-primary transition-colors"
+              className="card-interactive flex gap-3.5 rounded-md border border-light-surface-container bg-light-surface-container-lowest p-3.5 shadow-sm hover:border-light-primary"
             >
               <SafeImage
                 src={rel.thumbnail}
@@ -457,6 +467,9 @@ export const CourseDetailsPage: React.FC = () => {
                 className="h-20 w-28 rounded object-cover shrink-0"
               />
               <div className="flex flex-col justify-between min-w-0">
+                <span className="font-label text-[11px] text-light-tertiary truncate">
+                  {rel.categoryName}
+                </span>
                 <h3 className="font-title text-title-md text-light-on-surface line-clamp-2">
                   {rel.title}
                 </h3>

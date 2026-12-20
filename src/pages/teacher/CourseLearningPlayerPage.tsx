@@ -23,6 +23,7 @@ import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { services } from '../../services';
 import { Course, CourseLesson, CourseQuestion, Enrollment, ReflectionNote } from '../../types';
+import { getRelatedCourses } from '../../utils/courseRecommendations';
 
 export const CourseLearningPlayerPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -32,6 +33,7 @@ export const CourseLearningPlayerPage: React.FC = () => {
   const { showToast } = useToast();
 
   const [course, setCourse] = useState<Course | null>(null);
+  const [relatedCourses, setRelatedCourses] = useState<Course[]>([]);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [notes, setNotes] = useState<ReflectionNote[]>([]);
   const [questions, setQuestions] = useState<CourseQuestion[]>([]);
@@ -71,6 +73,7 @@ export const CourseLearningPlayerPage: React.FC = () => {
       const targetCourse = allCourses.find((c) => c.id === id) || allCourses[0];
       if (targetCourse) {
         setCourse(targetCourse);
+        setRelatedCourses(getRelatedCourses(targetCourse, allCourses, 3));
         const defaultLesson =
           (requestedLessonId &&
           targetCourse.modules.some((m) => m.lessons.some((l) => l.id === requestedLessonId))
@@ -728,6 +731,47 @@ export const CourseLearningPlayerPage: React.FC = () => {
                     <span>EMRC Osmania Playlist (@EmrcOsmania)</span>
                   </a>
                 </div>
+
+                {relatedCourses.length > 0 && (
+                  <div className="mt-4 pt-5 border-t border-light-surface-container flex flex-col gap-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-title text-title-md text-light-on-surface">
+                        {course.targetAudienceRole === 'student'
+                          ? 'Relevant Related Courses'
+                          : 'Relevant Related Trainings'}
+                      </h3>
+                      <span className="font-body text-body-sm text-light-on-surface-variant">
+                        Recommended next in this track
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                      {relatedCourses.map((rel) => (
+                        <Link
+                          key={rel.id}
+                          to={`/courses/${rel.id}`}
+                          className="card-interactive rounded border border-light-surface-container bg-light-surface overflow-hidden hover:border-light-primary flex flex-col"
+                        >
+                          <SafeImage
+                            src={rel.thumbnail}
+                            alt={rel.title}
+                            className="h-28 w-full object-cover"
+                          />
+                          <div className="p-3 flex flex-col gap-1">
+                            <span className="font-label text-[11px] text-light-tertiary truncate">
+                              {rel.categoryName}
+                            </span>
+                            <p className="font-title text-title-sm text-light-on-surface line-clamp-2">
+                              {rel.title}
+                            </p>
+                            <p className="font-body text-body-sm text-light-on-surface-variant">
+                              {rel.trainerName} · {rel.rating} ★
+                            </p>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
