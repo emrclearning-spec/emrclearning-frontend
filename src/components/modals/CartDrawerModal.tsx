@@ -56,7 +56,14 @@ export const CartDrawerModal: React.FC = () => {
     if (detailedItems.length === 0) return;
     setProcessing(true);
     try {
-      const activeUser = user && user.role === 'teacher' ? user : await loginWithDemoRole('teacher');
+      const activeUser =
+        user && (user.role === 'teacher' || user.role === 'student')
+          ? user
+          : await loginWithDemoRole(
+              detailedItems.some((i) => i.course.targetAudienceRole === 'student')
+                ? 'student'
+                : 'teacher'
+            );
       for (const item of detailedItems) {
         const finalPrice = couponApplied ? Math.round(item.price * 0.85) : item.price;
         await services.enrollments.enrollOrUpgrade(activeUser.id, item.course.id, item.format);
@@ -72,8 +79,13 @@ export const CartDrawerModal: React.FC = () => {
       }
       clearCart();
       setIsCartOpen(false);
-      showToast('Training access unlocked! Redirecting to My Trainings.');
-      navigate('/teacher/courses');
+      if (activeUser.role === 'student') {
+        showToast('Course access unlocked! Redirecting to My Courses.');
+        navigate('/student/courses');
+      } else {
+        showToast('Training access unlocked! Redirecting to My Trainings.');
+        navigate('/teacher/courses');
+      }
     } finally {
       setProcessing(false);
     }

@@ -8,6 +8,7 @@ import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
 import { AdminLiveSessionsPage } from '../pages/admin/AdminLiveSessionsPage';
 import { AdminPaymentsPage } from '../pages/admin/AdminPaymentsPage';
 import { AdminReportsPage } from '../pages/admin/AdminReportsPage';
+import { AdminStudentsPage } from '../pages/admin/AdminStudentsPage';
 import { AdminTeachersPage } from '../pages/admin/AdminTeachersPage';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { RegisterPage } from '../pages/auth/RegisterPage';
@@ -259,6 +260,14 @@ export const AppRoutes: React.FC = () => {
         element={
           <ProtectedRoute allowedRole="admin">
             <AdminTeachersPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/students"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <AdminStudentsPage />
           </ProtectedRoute>
         }
       />

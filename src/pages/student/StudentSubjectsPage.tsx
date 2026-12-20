@@ -140,7 +140,7 @@ export const StudentSubjectsPage: React.FC = () => {
             return (
               <section
                 key={course.id}
-                className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-5 sm:p-6 shadow-sm flex flex-col gap-5"
+                className="animate-fade-in-up rounded-md border border-light-surface-container bg-light-surface-container-lowest p-5 sm:p-6 shadow-sm flex flex-col gap-5"
               >
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-light-surface-container-low pb-4">
                   <div className="flex flex-col gap-1.5 min-w-0">
@@ -213,7 +213,7 @@ export const StudentSubjectsPage: React.FC = () => {
                             ? `/student/learn/${course.id}?lesson=${lesson.id}`
                             : `/courses/${course.id}`
                         }
-                        className="group rounded border border-light-surface-container bg-light-surface overflow-hidden hover:border-light-primary transition-colors flex flex-col"
+                        className="card-interactive group rounded border border-light-surface-container bg-light-surface overflow-hidden hover:border-light-primary flex flex-col"
                       >
                         <div className="relative h-36 w-full overflow-hidden">
                           <SafeImage
@@ -260,9 +260,16 @@ export const StudentSubjectsPage: React.FC = () => {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {STUDENT_UPCOMING_SUBJECTS.map((sub) => (
-            <div
+            <button
               key={sub.id}
-              className="rounded border border-dashed border-light-outline-variant bg-light-surface p-3.5 flex flex-col gap-1"
+              type="button"
+              onClick={() =>
+                showToast(
+                  `${sub.name} lectures are coming soon! Sanskrit subject tracks are live now.`,
+                  'info'
+                )
+              }
+              className="text-left rounded border border-dashed border-light-outline-variant bg-light-surface p-3.5 hover:border-light-primary hover:bg-light-surface-container-lowest transition-colors flex flex-col gap-1"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-title text-title-sm text-light-on-surface">{sub.name}</span>
@@ -271,7 +278,7 @@ export const StudentSubjectsPage: React.FC = () => {
                 </span>
               </div>
               <p className="font-body text-body-sm text-light-on-surface-variant">{sub.description}</p>
-            </div>
+            </button>
           ))}
         </div>
       </section>

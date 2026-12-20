@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Bookmark,
@@ -50,6 +50,8 @@ export const CourseLearningPlayerPage: React.FC = () => {
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   const [showQuizVideo, setShowQuizVideo] = useState(false);
+  const youtubeIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const autoCompletedRef = useRef<Set<string>>(new Set());
 
   // Forms
   const [noteInput, setNoteInput] = useState('');
@@ -97,7 +99,7 @@ export const CourseLearningPlayerPage: React.FC = () => {
   useEffect(() => {
     if (!isPlaying) return;
     const interval = setInterval(() => {
-      setScrubPercent((prev) => (prev >= 100 ? 0 : prev + 1));
+      setScrubPercent((prev) => (prev >= 100 ? 100 : prev + 1));
     }, 1000);
     return () => clearInterval(interval);
   }, [isPlaying]);
@@ -111,13 +113,60 @@ export const CourseLearningPlayerPage: React.FC = () => {
   const currentEntry = currentIndex >= 0 ? flatLessons[currentIndex] : flatLessons[0];
   const currentLesson: CourseLesson | undefined = currentEntry?.lesson;
 
+  const teacherId = user?.id || 'usr-teacher-1';
+  const completedIds = enrollment?.completedLessonIds || [];
+
+  const handleAutoCompleteLesson = useCallback(
+    async (lessonId: string) => {
+      if (!lessonId || !course) return;
+      if (completedIds.includes(lessonId) || autoCompletedRef.current.has(lessonId)) return;
+      autoCompletedRef.current.add(lessonId);
+      const updated = await services.enrollments.toggleLessonComplete(teacherId, course.id, lessonId);
+      setEnrollment(updated);
+      showToast(
+        `Video completed! Lesson automatically marked complete (${updated.progressPercent}%).`
+      );
+    },
+    [completedIds, course, showToast, teacherId]
+  );
+
+  // Auto-complete when YouTube iframe finishes playing (playerState === 0)
+  useEffect(() => {
+    if (!isPlaying || !currentLesson?.youtubeVideoId) return;
+    const onMessage = (event: MessageEvent) => {
+      if (typeof event.data !== 'string') return;
+      if (!event.origin.includes('youtube.com')) return;
+      try {
+        const parsed = JSON.parse(event.data);
+        const state =
+          parsed?.event === 'onStateChange'
+            ? parsed.info
+            : parsed?.event === 'infoDelivery'
+            ? parsed?.info?.playerState
+            : undefined;
+        if (state === 0) {
+          handleAutoCompleteLesson(currentLesson.id);
+        }
+      } catch {
+        // Ignore non-JSON postMessage payloads
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [currentLesson?.id, currentLesson?.youtubeVideoId, handleAutoCompleteLesson, isPlaying]);
+
+  // Auto-complete if user scrubs Stage Controls to 100% on a video lesson
+  useEffect(() => {
+    if (scrubPercent >= 100 && currentLesson?.type === 'video') {
+      handleAutoCompleteLesson(currentLesson.id);
+    }
+  }, [scrubPercent, currentLesson?.id, currentLesson?.type, handleAutoCompleteLesson]);
+
   if (loading || !course) {
     return <LoadingState label="Loading training player..." />;
   }
 
-  const teacherId = user?.id || 'usr-teacher-1';
   const totalLessons = flatLessons.length;
-  const completedIds = enrollment?.completedLessonIds || [];
   const completedCount = completedIds.length;
   const progressPercent = enrollment?.progressPercent ?? Math.round((completedCount / Math.max(1, totalLessons)) * 100);
   const isLessonOffline = enrollment?.offlineDownloadedLessonIds.includes(activeLessonId) ?? false;
@@ -132,6 +181,9 @@ export const CourseLearningPlayerPage: React.FC = () => {
   const handleToggleLessonComplete = async (lessonId: string) => {
     const updated = await services.enrollments.toggleLessonComplete(teacherId, course.id, lessonId);
     setEnrollment(updated);
+    if (!updated.completedLessonIds.includes(lessonId)) {
+      autoCompletedRef.current.delete(lessonId);
+    }
     showToast(`Progress updated: ${updated.progressPercent}% complete`);
   };
 
@@ -439,16 +491,24 @@ export const CourseLearningPlayerPage: React.FC = () => {
                   src={currentLesson.uploadedVideoUrl}
                   controls
                   autoPlay
+                  onEnded={() => handleAutoCompleteLesson(currentLesson.id)}
                   className="h-full w-full"
                 />
               ) : isPlaying && currentLesson?.youtubeVideoId ? (
                 <>
                   <iframe
+                    ref={youtubeIframeRef}
                     key={currentLesson.youtubeVideoId}
-                    src={`https://www.youtube.com/embed/${currentLesson.youtubeVideoId}?autoplay=1&rel=0`}
+                    src={`https://www.youtube.com/embed/${currentLesson.youtubeVideoId}?autoplay=1&rel=0&enablejsapi=1`}
                     title={currentLesson.title}
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
+                    onLoad={() => {
+                      youtubeIframeRef.current?.contentWindow?.postMessage(
+                        JSON.stringify({ event: 'listening', id: currentLesson.id }),
+                        '*'
+                      );
+                    }}
                     className="h-full w-full border-0"
                   />
                   <div className="absolute right-3 top-3 flex items-center gap-2 z-10">

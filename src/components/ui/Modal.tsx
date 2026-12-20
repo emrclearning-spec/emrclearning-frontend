@@ -40,7 +40,7 @@ export const Modal: React.FC<ModalProps> = ({
       }}
     >
       <div
-        className={`w-full ${maxWidthClass} max-h-[90vh] flex flex-col overflow-hidden rounded-lg border border-light-surface-container bg-light-surface-container-lowest shadow-lg`}
+        className={`animate-modal-pop w-full ${maxWidthClass} max-h-[90vh] flex flex-col overflow-hidden rounded-lg border border-light-surface-container bg-light-surface-container-lowest shadow-lg`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-light-surface-container px-6 py-4">
           <div>

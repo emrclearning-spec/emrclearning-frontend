@@ -170,7 +170,7 @@ export const OfflineLearningPage: React.FC = () => {
 
                 <div className="flex items-center gap-2.5 shrink-0">
                   <Link
-                    to={`/teacher/learn/${course.id}`}
+                    to={user?.role === 'student' ? `/student/learn/${course.id}` : `/teacher/learn/${course.id}`}
                     className="inline-flex items-center gap-2 rounded bg-light-primary px-4 py-2 font-label text-label-lg text-light-on-primary hover:bg-primary-800"
                   >
                     <Play className="h-4 w-4" />

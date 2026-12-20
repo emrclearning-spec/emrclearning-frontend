@@ -82,7 +82,7 @@ export const MyCoursesPage: React.FC = () => {
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
       searchPlaceholder={
-        user.role === 'student' ? 'Filter your Sanskrit courses...' : 'Filter your purchased trainings...'
+        user.role === 'student' ? 'Filter your enrolled courses...' : 'Filter your purchased trainings...'
       }
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -135,14 +135,18 @@ export const MyCoursesPage: React.FC = () => {
 
       {ownedList.length === 0 ? (
         <EmptyState
-          title="No trainings in this view"
-          description="Browse the catalog to purchase Online, Offline, or Live teacher trainings."
+          title={user.role === 'student' ? 'No courses in this view' : 'No trainings in this view'}
+          description={
+            user.role === 'student'
+              ? 'Browse subject-wise videos to enroll in Online, Offline, or Live courses.'
+              : 'Browse the catalog to purchase Online, Offline, or Live teacher trainings.'
+          }
           action={
             <Link
-              to="/teacher/catalog"
+              to={user.role === 'student' ? '/student/subjects' : '/teacher/catalog'}
               className="rounded bg-light-primary px-4 py-2 font-label text-label-lg text-light-on-primary"
             >
-              Browse Catalog
+              {user.role === 'student' ? 'Browse Subjects' : 'Browse Catalog'}
             </Link>
           }
         />
@@ -192,11 +196,17 @@ export const MyCoursesPage: React.FC = () => {
 
                 <div className="flex flex-col gap-2">
                   <Link
-                    to={`/teacher/learn/${course.id}`}
+                    to={user.role === 'student' ? `/student/learn/${course.id}` : `/teacher/learn/${course.id}`}
                     className="inline-flex items-center justify-center gap-2 rounded bg-light-primary px-4 py-2 font-label text-label-lg text-light-on-primary hover:bg-primary-800 transition-colors"
                   >
                     <Play className="h-4 w-4" />
-                    <span>{enrollment.progressPercent === 100 ? 'Review Course' : 'Continue Training'}</span>
+                    <span>
+                      {enrollment.progressPercent === 100
+                        ? 'Review Course'
+                        : user.role === 'student'
+                        ? 'Continue Learning'
+                        : 'Continue Training'}
+                    </span>
                   </Link>
 
                   <div className="flex items-center gap-2">

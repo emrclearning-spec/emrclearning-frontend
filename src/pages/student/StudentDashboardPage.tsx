@@ -13,6 +13,7 @@ import { SANSKRIT_ACADEMY_URL } from '../../assets/images';
 import { LoadingState } from '../../components/ui/LoadingState';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import { STUDENT_UPCOMING_SUBJECTS } from '../../data/mockData';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { StudentLayout } from '../../layouts/StudentLayout';
@@ -22,6 +23,7 @@ import { Category, Course, Enrollment } from '../../types';
 export const StudentDashboardPage: React.FC = () => {
   useDocumentTitle('Student Dashboard — EMRC Learning Hub');
   const { user } = useAuth();
+  const { showToast } = useToast();
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -62,7 +64,7 @@ export const StudentDashboardPage: React.FC = () => {
   return (
     <StudentLayout>
       {/* Student Welcome Banner */}
-      <section className="rounded-lg border border-light-surface-container bg-light-surface-container-lowest p-6 sm:p-8 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <section className="animate-fade-in-up rounded-lg border border-light-surface-container bg-light-surface-container-lowest p-6 sm:p-8 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="flex flex-col gap-3 max-w-2xl">
           <span className="inline-flex w-fit items-center gap-2 rounded-full bg-light-tertiary-container px-3 py-1 font-label text-label-md text-light-on-tertiary-container">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
@@ -143,7 +145,7 @@ export const StudentDashboardPage: React.FC = () => {
             <Link
               key={sub.id}
               to={`/student/subjects?subject=${encodeURIComponent(sub.id)}`}
-              className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-5 shadow-sm hover:border-light-primary transition-colors flex flex-col justify-between gap-3"
+              className="card-interactive rounded-md border border-light-surface-container bg-light-surface-container-lowest p-5 shadow-sm hover:border-light-primary flex flex-col justify-between gap-3"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -172,9 +174,16 @@ export const StudentDashboardPage: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {STUDENT_UPCOMING_SUBJECTS.map((sub) => (
-            <div
+            <button
               key={sub.id}
-              className="rounded-md border border-dashed border-light-outline-variant bg-light-surface-container-low/50 p-4 flex flex-col justify-between gap-1.5"
+              type="button"
+              onClick={() =>
+                showToast(
+                  `${sub.name} lectures are coming soon! Sanskrit subject tracks are live now.`,
+                  'info'
+                )
+              }
+              className="text-left rounded-md border border-dashed border-light-outline-variant bg-light-surface-container-low/50 p-4 hover:border-light-primary hover:bg-light-surface-container-lowest transition-colors flex flex-col justify-between gap-1.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-title text-title-sm text-light-on-surface">{sub.name}</h3>
@@ -185,7 +194,7 @@ export const StudentDashboardPage: React.FC = () => {
               <p className="font-body text-body-sm text-light-on-surface-variant">
                 {sub.description}
               </p>
-            </div>
+            </button>
           ))}
         </div>
       </section>

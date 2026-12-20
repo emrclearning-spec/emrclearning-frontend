@@ -84,7 +84,9 @@ export const CourseDetailsPage: React.FC = () => {
   };
 
   const handleOpenPlayer = () => {
-    if (user?.role === 'teacher') {
+    if (user?.role === 'student') {
+      navigate(`/student/learn/${course.id}`);
+    } else if (user?.role === 'teacher') {
       navigate(`/teacher/learn/${course.id}`);
     } else {
       navigate(`/preview/${course.id}`);

@@ -6,6 +6,7 @@ import {
   CreditCard,
   ExternalLink,
   FolderTree,
+  GraduationCap,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -140,6 +141,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
         <NavLink to="/admin/teachers" className={navLinkClass} onClick={() => setMobileOpen(false)}>
           <Users className="h-4 w-4" aria-hidden="true" />
           <span>Teacher Directory</span>
+        </NavLink>
+        <NavLink to="/admin/students" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+          <GraduationCap className="h-4 w-4" aria-hidden="true" />
+          <span>Student Directory</span>
         </NavLink>
         <NavLink to="/admin/payments" className={navLinkClass} onClick={() => setMobileOpen(false)}>
           <CreditCard className="h-4 w-4" aria-hidden="true" />

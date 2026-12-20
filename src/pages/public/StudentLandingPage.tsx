@@ -12,6 +12,7 @@ import { Link } from 'react-router-dom';
 import { SANSKRIT_ACADEMY_URL, STITCH_IMAGES } from '../../assets/images';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import { STUDENT_UPCOMING_SUBJECTS } from '../../data/mockData';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { PublicLayout } from '../../layouts/PublicLayout';
@@ -45,6 +46,7 @@ const SANSKRIT_ACADEMY_PROGRAMS = [
 export const StudentLandingPage: React.FC = () => {
   useDocumentTitle('Student Portal — Subject-Wise Learning | EMRC Learning Hub');
   const { user } = useAuth();
+  const { showToast } = useToast();
   const [courses, setCourses] = useState<Course[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -64,10 +66,10 @@ export const StudentLandingPage: React.FC = () => {
 
   return (
     <PublicLayout searchQuery={searchQuery} onSearchChange={setSearchQuery}>
-      {/* Student Sanskrit Hero */}
+      {/* Student Hero */}
       <section className="border-b border-light-surface-container bg-light-surface-container-lowest py-10 sm:py-14">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 sm:px-6 lg:grid-cols-12">
-          <div className="lg:col-span-7 flex flex-col gap-5">
+          <div className="lg:col-span-7 flex flex-col gap-5 animate-fade-in-up">
             <span className="inline-flex w-fit items-center gap-2 rounded-full bg-light-tertiary-container px-3.5 py-1.5 font-label text-label-md text-light-on-tertiary-container">
               <Sparkles className="h-4 w-4" aria-hidden="true" />
               <span>Student Portal · EMRC &amp; Osmania University</span>
@@ -123,8 +125,8 @@ export const StudentLandingPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="lg:col-span-5">
-            <div className="overflow-hidden rounded-lg border border-light-surface-container bg-light-surface shadow-sm">
+          <div className="lg:col-span-5 animate-fade-in-up animate-delay-100">
+            <div className="animate-float-slow overflow-hidden rounded-lg border border-light-surface-container bg-light-surface shadow-sm">
               <SafeImage
                 src={STITCH_IMAGES.sanskritSem1}
                 alt="OU Degree 1st Year Sanskrit Semester-I Lecture"
@@ -180,7 +182,7 @@ export const StudentLandingPage: React.FC = () => {
               <Link
                 key={item.title}
                 to={user?.role === 'student' ? '/student/subjects' : item.to}
-                className="group rounded-md border border-light-surface-container bg-light-surface-container-lowest p-5 shadow-sm hover:border-light-primary hover:shadow-md transition-all flex flex-col justify-between gap-3"
+                className="card-interactive group rounded-md border border-light-surface-container bg-light-surface-container-lowest p-5 shadow-sm hover:border-light-primary hover:shadow-md flex flex-col justify-between gap-3"
               >
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between gap-2">
@@ -206,9 +208,16 @@ export const StudentLandingPage: React.FC = () => {
 
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {STUDENT_UPCOMING_SUBJECTS.map((sub) => (
-              <div
+              <button
                 key={sub.id}
-                className="rounded-md border border-dashed border-light-outline-variant bg-light-surface-container-low/50 p-4 flex flex-col justify-between gap-2"
+                type="button"
+                onClick={() =>
+                  showToast(
+                    `${sub.name} lectures are coming soon! Sanskrit subject tracks are live now.`,
+                    'info'
+                  )
+                }
+                className="text-left rounded-md border border-dashed border-light-outline-variant bg-light-surface-container-low/50 p-4 hover:border-light-primary hover:bg-light-surface-container-lowest transition-colors flex flex-col justify-between gap-2"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -221,7 +230,7 @@ export const StudentLandingPage: React.FC = () => {
                     {sub.description}
                   </p>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         </div>
