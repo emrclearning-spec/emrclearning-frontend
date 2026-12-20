@@ -61,10 +61,22 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
                 <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
               </span>
               <span className="font-headline text-[14px] sm:text-title-lg leading-tight text-light-on-surface whitespace-nowrap">
-                OU Learning Hub
+                EMRC Learning Hub
               </span>
             </Link>
             <nav className="hidden md:flex items-center gap-5" aria-label="Main navigation">
+              <Link
+                to="/for-teachers"
+                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap"
+              >
+                For Teachers
+              </Link>
+              <Link
+                to="/for-students"
+                className="font-label text-label-lg text-light-primary hover:underline transition-colors whitespace-nowrap"
+              >
+                For Students
+              </Link>
               <button
                 type="button"
                 onClick={() => scrollToSection('categories')}
@@ -74,31 +86,10 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => scrollToSection('featured')}
-                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap"
-              >
-                Videos
-              </button>
-              <button
-                type="button"
                 onClick={() => scrollToSection('live-sessions')}
                 className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap"
               >
                 Live Sessions
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection('instructors')}
-                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap"
-              >
-                Trainers
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection('pricing')}
-                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap"
-              >
-                Pricing
               </button>
             </nav>
           </div>
@@ -122,16 +113,16 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
 
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <Link
-              to={user?.role === 'teacher' ? '/teacher/dashboard' : '/login?role=teacher'}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded px-3 py-2 font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors"
+              to={user?.role === 'teacher' ? '/teacher/dashboard' : '/for-teachers'}
+              className="hidden lg:inline-flex items-center gap-1.5 rounded px-2.5 py-2 font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors whitespace-nowrap"
             >
               <span>Teacher Portal</span>
             </Link>
             <Link
-              to={user?.role === 'admin' ? '/admin/dashboard' : '/login?role=admin'}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded px-3 py-2 font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors"
+              to={user?.role === 'student' ? '/student/dashboard' : '/for-students'}
+              className="hidden lg:inline-flex items-center gap-1.5 rounded px-2.5 py-2 font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors whitespace-nowrap"
             >
-              <span>Admin</span>
+              <span>Student Portal</span>
             </Link>
             <button
               type="button"
@@ -148,11 +139,21 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => navigate(user ? (user.role === 'admin' ? '/admin/dashboard' : '/teacher/dashboard') : '/login')}
+              onClick={() =>
+                navigate(
+                  user
+                    ? user.role === 'admin'
+                      ? '/admin/dashboard'
+                      : user.role === 'student'
+                      ? '/student/dashboard'
+                      : '/teacher/dashboard'
+                    : '/login'
+                )
+              }
               className="inline-flex items-center justify-center rounded bg-light-primary px-2 sm:px-4 py-1.5 sm:py-2 text-light-on-primary shadow-sm transition-colors duration-state-change hover:bg-primary-800 shrink-0"
             >
               <span className="font-label text-[12px] sm:text-label-lg whitespace-nowrap">
-                <span className="hidden sm:inline">{user ? 'Dashboard' : 'Start Training'}</span>
+                <span className="hidden sm:inline">{user ? 'Dashboard' : 'Sign In'}</span>
                 <span className="sm:hidden">{user ? 'Portal' : 'Sign In'}</span>
               </span>
             </button>
@@ -215,18 +216,25 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
               </button>
             </nav>
 
-            <div className="flex items-center gap-2 pt-2 border-t border-light-surface-container-low">
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-light-surface-container-low">
               <Link
-                to={user?.role === 'teacher' ? '/teacher/dashboard' : '/login?role=teacher'}
+                to="/for-teachers"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex-1 text-center rounded border border-light-outline-variant px-3 py-2 font-label text-label-md text-light-on-surface"
+                className="text-center rounded border border-light-outline-variant px-2 py-2 font-label text-label-sm text-light-on-surface"
               >
                 Teacher Portal
               </Link>
               <Link
+                to="/for-students"
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-center rounded border border-light-primary/40 bg-light-tertiary-container/40 px-2 py-2 font-label text-label-sm text-light-primary"
+              >
+                Student Portal
+              </Link>
+              <Link
                 to={user?.role === 'admin' ? '/admin/dashboard' : '/login?role=admin'}
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex-1 text-center rounded border border-light-outline-variant px-3 py-2 font-label text-label-md text-light-on-surface"
+                className="text-center rounded border border-light-outline-variant px-2 py-2 font-label text-label-sm text-light-on-surface"
               >
                 Admin
               </Link>
@@ -243,7 +251,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
             <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-light-primary text-light-on-primary">
               <GraduationCap className="h-4 w-4" aria-hidden="true" />
             </span>
-            <span className="font-title text-title-md text-light-on-surface">OU Learning Hub</span>
+            <span className="font-title text-title-md text-light-on-surface">EMRC Learning Hub</span>
             <span className="font-body text-body-sm text-light-outline ml-2">
               © 2026 EMRC Osmania University, Hyderabad.
             </span>

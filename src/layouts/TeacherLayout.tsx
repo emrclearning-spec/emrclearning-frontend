@@ -78,16 +78,20 @@ export const TeacherLayout: React.FC<TeacherLayoutProps> = ({
 
   const SidebarContent = (
     <>
-      <div className="flex h-16 items-center gap-2 border-b border-light-surface-container px-4">
-        <Link to="/" className="flex items-center gap-2 shrink-0">
+      <div className="flex h-16 items-center justify-between gap-2 border-b border-light-surface-container px-4">
+        <Link to="/" className="flex items-center gap-2.5 min-w-0">
           <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-light-primary text-light-on-primary shrink-0">
             <GraduationCap className="h-5 w-5" aria-hidden="true" />
           </span>
-          <span className="font-headline text-title-md text-light-on-surface whitespace-nowrap">OU Learning Hub</span>
+          <div className="min-w-0">
+            <span className="block font-headline text-[15px] leading-tight text-light-on-surface truncate">
+              EMRC Learning Hub
+            </span>
+            <span className="inline-block rounded-full bg-light-primary-container px-2 py-0.5 font-label text-[11px] leading-none text-light-on-primary-container mt-0.5">
+              Teacher Portal
+            </span>
+          </div>
         </Link>
-        <span className="ml-auto rounded-full bg-light-primary-container px-2 py-0.5 font-label text-label-sm text-light-on-primary-container shrink-0">
-          Teacher
-        </span>
         <button
           type="button"
           onClick={() => setMobileOpen(false)}

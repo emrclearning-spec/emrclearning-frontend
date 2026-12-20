@@ -8,7 +8,7 @@ import { UserRole } from '../../types';
 import { resetAllDemoStorage } from '../../utils/storage';
 
 export const LoginPage: React.FC = () => {
-  useDocumentTitle('Sign In — OU Learning Hub');
+  useDocumentTitle('Sign In — EMRC Learning Hub');
   const { login, loginWithDemoRole } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -18,7 +18,11 @@ export const LoginPage: React.FC = () => {
   const redirectTarget = searchParams.get('redirect');
 
   const [email, setEmail] = useState(
-    initialRole === 'admin' ? 'emrc.admin@osmania.ac.in' : 'kavitha.rao@osmania.ac.in'
+    initialRole === 'admin'
+      ? 'emrc.admin@osmania.ac.in'
+      : initialRole === 'student'
+      ? 'arjun.sharma@osmania.ac.in'
+      : 'kavitha.rao@osmania.ac.in'
   );
   const [password, setPassword] = useState(initialRole === 'admin' ? 'admin123' : 'password123');
   const [error, setError] = useState('');
@@ -35,7 +39,12 @@ export const LoginPage: React.FC = () => {
     try {
       const logged = await login(email, password);
       showToast(`Signed in as ${logged.name}`);
-      const defaultDest = logged.role === 'admin' ? '/admin/dashboard' : '/teacher/dashboard';
+      const defaultDest =
+        logged.role === 'admin'
+          ? '/admin/dashboard'
+          : logged.role === 'student'
+          ? '/student/dashboard'
+          : '/teacher/dashboard';
       const safeRedirect =
         redirectTarget && redirectTarget.startsWith(`/${logged.role}`) ? redirectTarget : defaultDest;
       navigate(safeRedirect);
@@ -50,8 +59,15 @@ export const LoginPage: React.FC = () => {
     setLoading(true);
     try {
       const logged = await loginWithDemoRole(role);
-      showToast(`Signed in as ${logged.name} (${role === 'admin' ? 'Admin' : 'Teacher'})`);
-      const defaultDest = role === 'admin' ? '/admin/dashboard' : '/teacher/dashboard';
+      showToast(
+        `Signed in as ${logged.name} (${role === 'admin' ? 'Admin' : role === 'student' ? 'Student' : 'Teacher'})`
+      );
+      const defaultDest =
+        role === 'admin'
+          ? '/admin/dashboard'
+          : role === 'student'
+          ? '/student/dashboard'
+          : '/teacher/dashboard';
       const safeRedirect =
         redirectTarget && redirectTarget.startsWith(`/${role}`) ? redirectTarget : defaultDest;
       navigate(safeRedirect);
@@ -73,10 +89,10 @@ export const LoginPage: React.FC = () => {
             <span className="inline-flex h-10 w-10 items-center justify-center rounded bg-light-primary text-light-on-primary shadow-sm">
               <GraduationCap className="h-5 w-5" aria-hidden="true" />
             </span>
-            <span className="font-headline text-headline-md text-light-on-surface">OU Learning Hub</span>
+            <span className="font-headline text-headline-md text-light-on-surface">EMRC Learning Hub</span>
           </Link>
           <div>
-            <h1 className="font-headline text-headline-lg text-light-on-surface">Sign in to OU Learning Hub</h1>
+            <h1 className="font-headline text-headline-lg text-light-on-surface">Sign in to EMRC Learning Hub</h1>
             <p className="font-body text-body-md text-light-on-surface-variant mt-1">
               Teacher Training Management Platform
             </p>
@@ -134,17 +150,30 @@ export const LoginPage: React.FC = () => {
             <p className="font-label text-label-md text-light-on-surface-variant text-center">
               Quick Demo Access (Phase 1)
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <button
                 type="button"
                 onClick={() => handleDemoLogin('teacher')}
                 className="flex flex-col items-start gap-1 rounded-md border border-light-outline-variant bg-light-surface p-3 text-left hover:border-light-primary hover:bg-light-primary-container/30 transition-colors"
               >
-                <span className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary">
+                <span className="inline-flex items-center gap-1.5 font-label text-label-md text-light-primary">
                   <GraduationCap className="h-4 w-4" /> Teacher Demo
                 </span>
                 <span className="font-body text-body-sm text-light-on-surface-variant">
-                  Dr. Kavitha Rao · OU Faculty
+                  Dr. Kavitha Rao
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleDemoLogin('student')}
+                className="flex flex-col items-start gap-1 rounded-md border border-light-outline-variant bg-light-surface p-3 text-left hover:border-light-tertiary hover:bg-light-tertiary-container/30 transition-colors"
+              >
+                <span className="inline-flex items-center gap-1.5 font-label text-label-md text-light-tertiary">
+                  <GraduationCap className="h-4 w-4" /> Student Demo
+                </span>
+                <span className="font-body text-body-sm text-light-on-surface-variant">
+                  Arjun · Sanskrit
                 </span>
               </button>
 
@@ -153,11 +182,11 @@ export const LoginPage: React.FC = () => {
                 onClick={() => handleDemoLogin('admin')}
                 className="flex flex-col items-start gap-1 rounded-md border border-light-outline-variant bg-light-surface p-3 text-left hover:border-light-secondary hover:bg-light-secondary-container/30 transition-colors"
               >
-                <span className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-secondary">
+                <span className="inline-flex items-center gap-1.5 font-label text-label-md text-light-secondary">
                   <ShieldCheck className="h-4 w-4" /> Admin Demo
                 </span>
                 <span className="font-body text-body-sm text-light-on-surface-variant">
-                  Dr. J. Upendar · EMRC Admin
+                  Dr. J. Upendar
                 </span>
               </button>
             </div>

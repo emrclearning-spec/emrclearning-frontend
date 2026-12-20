@@ -5,12 +5,12 @@ import { SafeImage } from '../../components/ui/SafeImage';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { TeacherLayout } from '../../layouts/TeacherLayout';
+import { PortalLayout } from '../../layouts/PortalLayout';
 import { services } from '../../services';
 import { Course, Enrollment } from '../../types';
 
 export const TeacherProfilePage: React.FC = () => {
-  useDocumentTitle('Teacher Profile & Certificates — OU Learning Hub');
+  useDocumentTitle('Teacher Profile & Certificates — EMRC Learning Hub');
   const { user, updateProfile } = useAuth();
   const { showToast } = useToast();
 
@@ -42,9 +42,9 @@ export const TeacherProfilePage: React.FC = () => {
 
   if (loading || !user) {
     return (
-      <TeacherLayout>
+      <PortalLayout>
         <LoadingState />
-      </TeacherLayout>
+      </PortalLayout>
     );
   }
 
@@ -74,7 +74,7 @@ export const TeacherProfilePage: React.FC = () => {
   };
 
   return (
-    <TeacherLayout>
+    <PortalLayout>
       <div>
         <h1 className="font-headline text-headline-lg text-light-on-surface">
           Educator Profile &amp; PD Transcript
@@ -235,6 +235,6 @@ export const TeacherProfilePage: React.FC = () => {
           </div>
         </section>
       </div>
-    </TeacherLayout>
+    </PortalLayout>
   );
 };

@@ -1,5 +1,6 @@
 export const EMRC_CHANNEL_URL = 'https://www.youtube.com/@EmrcOsmania';
 export const EMRC_PLAYLISTS_URL = 'https://www.youtube.com/@EmrcOsmania/playlists';
+export const SANSKRIT_ACADEMY_URL = 'https://sanskritacademy.net/';
 
 export function getYoutubeThumbnail(videoId: string): string {
   return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
@@ -12,6 +13,9 @@ export const STITCH_IMAGES = {
   climateChange: getYoutubeThumbnail('EWSvAM1xoSI'),
   geographyIndia: getYoutubeThumbnail('1eD3MW6tCnk'),
   socialWorkResearch: getYoutubeThumbnail('sXWUE_Y5x_A'),
+  sanskritSem1: getYoutubeThumbnail('ahK427f1aRg'),
+  sanskritSandhi: getYoutubeThumbnail('nmqNTSyNv1A'),
+  sanskritShabdas: getYoutubeThumbnail('AeGgVnBcy9s'),
   trainerElena:
     'https://lh3.googleusercontent.com/aida/ALJJyrBHAJ9tBrdhnt-ek__4S1GaqI9xVOihiMYS9OJXhvK3VuEAiRWIXzs5T1jMCxJMRsY9PjQHF8Y5ifVnsR5Tb_9UHQ9ZLZp9kb6B-Ornl-rWESi4b3VOz7KGYu10_mSnWrLiZpGRNnWSGW3IgfqjVz9Wn1IHivrQa9fbipLPPy7TSiLW3WwxUcVjVigqyximEno6zVrq0VIjyi31xPrIzWoVbV9J7aQPnT9A65ijD3l8RD-VezcE',
   trainerMarcus:

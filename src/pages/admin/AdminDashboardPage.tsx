@@ -10,7 +10,7 @@ import { Course, DashboardAnalytics, Purchase, User } from '../../types';
 import { formatCurrency, formatFormatLabel } from '../../utils/format';
 
 export const AdminDashboardPage: React.FC = () => {
-  useDocumentTitle('Admin Dashboard — OU Learning Hub');
+  useDocumentTitle('Admin Dashboard — EMRC Learning Hub');
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [users, setUsers] = useState<User[]>([]);

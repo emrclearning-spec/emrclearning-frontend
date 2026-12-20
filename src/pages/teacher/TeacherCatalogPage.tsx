@@ -15,7 +15,7 @@ import { Category, Course, Enrollment } from '../../types';
 import { formatCurrency } from '../../utils/format';
 
 export const TeacherCatalogPage: React.FC = () => {
-  useDocumentTitle('Training Catalog — OU Learning Hub Teacher');
+  useDocumentTitle('Training Catalog — EMRC Learning Hub Teacher');
   const { user } = useAuth();
   const { addItem, setIsCartOpen } = useCart();
   const { showToast } = useToast();
@@ -32,7 +32,7 @@ export const TeacherCatalogPage: React.FC = () => {
   useEffect(() => {
     if (!user) return;
     Promise.all([
-      services.courses.getPublished(),
+      services.courses.getPublished('teacher'),
       services.categories.getAll(),
       services.enrollments.getByTeacher(user.id),
     ]).then(([c, cat, enr]) => {

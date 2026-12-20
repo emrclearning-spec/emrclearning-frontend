@@ -11,7 +11,7 @@ import { services } from '../../services';
 import { User, UserRole } from '../../types';
 
 export const AdminTeachersPage: React.FC = () => {
-  useDocumentTitle('Teacher Directory — OU Learning Hub Admin');
+  useDocumentTitle('Teacher Directory — EMRC Learning Hub Admin');
   const { showToast } = useToast();
 
   const [users, setUsers] = useState<User[]>([]);
@@ -103,6 +103,7 @@ export const AdminTeachersPage: React.FC = () => {
             [
               { id: 'all', label: `All (${users.length})` },
               { id: 'teacher', label: `Teachers (${users.filter((u) => u.role === 'teacher').length})` },
+              { id: 'student', label: `Students (${users.filter((u) => u.role === 'student').length})` },
               { id: 'admin', label: `Admins (${users.filter((u) => u.role === 'admin').length})` },
             ] as const
           ).map((tab) => (
@@ -291,7 +292,8 @@ export const AdminTeachersPage: React.FC = () => {
               onChange={(e) => setNewRole(e.target.value as UserRole)}
               className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-md"
             >
-              <option value="teacher">Teacher (Learner)</option>
+              <option value="teacher">Teacher (Educator)</option>
+              <option value="student">Student (Sanskrit / Degree)</option>
               <option value="admin">Admin</option>
             </select>
           </label>

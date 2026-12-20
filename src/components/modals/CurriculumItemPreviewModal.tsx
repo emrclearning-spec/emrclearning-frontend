@@ -108,7 +108,7 @@ export const CurriculumItemPreviewModal: React.FC<CurriculumItemPreviewModalProp
       return;
     }
     const content = [
-      'OU Learning Hub — Educator Handout Preview',
+      'EMRC Learning Hub — Educator Handout Preview',
       `Course: ${courseTitle || 'Untitled Training Course'}`,
       `Item: ${lesson.title}`,
       '',

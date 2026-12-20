@@ -1,4 +1,6 @@
-export type UserRole = 'teacher' | 'admin';
+export type UserRole = 'teacher' | 'student' | 'admin';
+
+export type CourseAudienceRole = 'teacher' | 'student' | 'both';
 
 export type UserStatus = 'active' | 'blocked';
 
@@ -106,6 +108,7 @@ export interface Course {
   difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
   pdHours: number;
   status: CourseStatus;
+  targetAudienceRole?: CourseAudienceRole;
   tags: ('featured' | 'popular' | 'trending')[];
   badgeLabel: string;
   badgeTone: 'primary' | 'secondary' | 'success';

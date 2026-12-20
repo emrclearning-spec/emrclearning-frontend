@@ -1,6 +1,6 @@
 import { STITCH_IMAGES } from '../../assets/images';
 import { INITIAL_COURSES } from '../../data/mockData';
-import { Course, CourseStatus } from '../../types';
+import { Course, CourseAudienceRole, CourseStatus } from '../../types';
 import { readStorage, STORAGE_KEYS, writeStorage } from '../../utils/storage';
 
 export const mockCourseService = {
@@ -8,9 +8,14 @@ export const mockCourseService = {
     return readStorage<Course[]>(STORAGE_KEYS.COURSES, INITIAL_COURSES);
   },
 
-  async getPublished(): Promise<Course[]> {
+  async getPublished(audience?: 'teacher' | 'student'): Promise<Course[]> {
     const all = await this.getAll();
-    return all.filter((c) => c.status === 'published');
+    return all.filter((c) => {
+      if (c.status !== 'published') return false;
+      if (!audience) return true;
+      const role: CourseAudienceRole = c.targetAudienceRole || 'teacher';
+      return role === audience || role === 'both';
+    });
   },
 
   async getById(id: string): Promise<Course | undefined> {

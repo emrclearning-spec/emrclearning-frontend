@@ -13,6 +13,10 @@ import { LoginPage } from '../pages/auth/LoginPage';
 import { RegisterPage } from '../pages/auth/RegisterPage';
 import { CourseDetailsPage } from '../pages/public/CourseDetailsPage';
 import { LandingPage } from '../pages/public/LandingPage';
+import { StudentLandingPage } from '../pages/public/StudentLandingPage';
+import { TeacherLandingPage } from '../pages/public/TeacherLandingPage';
+import { StudentDashboardPage } from '../pages/student/StudentDashboardPage';
+import { StudentSubjectsPage } from '../pages/student/StudentSubjectsPage';
 import { CourseLearningPlayerPage } from '../pages/teacher/CourseLearningPlayerPage';
 import { LiveSessionsPage } from '../pages/teacher/LiveSessionsPage';
 import { MyCoursesPage } from '../pages/teacher/MyCoursesPage';
@@ -41,7 +45,13 @@ const ProtectedRoute: React.FC<{ allowedRole: UserRole; children: React.ReactNod
   if (user.role !== allowedRole) {
     return (
       <Navigate
-        to={user.role === 'admin' ? '/admin/dashboard' : '/teacher/dashboard'}
+        to={
+          user.role === 'admin'
+            ? '/admin/dashboard'
+            : user.role === 'student'
+            ? '/student/dashboard'
+            : '/teacher/dashboard'
+        }
         replace
       />
     );
@@ -55,6 +65,8 @@ export const AppRoutes: React.FC = () => {
     <Routes>
       {/* Public Storefront & Auth */}
       <Route path="/" element={<LandingPage />} />
+      <Route path="/for-teachers" element={<TeacherLandingPage />} />
+      <Route path="/for-students" element={<StudentLandingPage />} />
       <Route path="/courses/:id" element={<CourseDetailsPage />} />
       <Route path="/preview/:id" element={<CourseLearningPlayerPage />} />
       <Route path="/login" element={<LoginPage />} />
@@ -125,6 +137,73 @@ export const AppRoutes: React.FC = () => {
         path="/teacher/profile"
         element={
           <ProtectedRoute allowedRole="teacher">
+            <TeacherProfilePage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Student Portal (Role: student) */}
+      <Route path="/student" element={<Navigate to="/student/dashboard" replace />} />
+      <Route
+        path="/student/dashboard"
+        element={
+          <ProtectedRoute allowedRole="student">
+            <StudentDashboardPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/subjects"
+        element={
+          <ProtectedRoute allowedRole="student">
+            <StudentSubjectsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/courses"
+        element={
+          <ProtectedRoute allowedRole="student">
+            <MyCoursesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/courses/:id"
+        element={
+          <ProtectedRoute allowedRole="student">
+            <CourseDetailsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/learn/:id"
+        element={
+          <ProtectedRoute allowedRole="student">
+            <CourseLearningPlayerPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/offline"
+        element={
+          <ProtectedRoute allowedRole="student">
+            <OfflineLearningPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/live-sessions"
+        element={
+          <ProtectedRoute allowedRole="student">
+            <LiveSessionsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/student/profile"
+        element={
+          <ProtectedRoute allowedRole="student">
             <TeacherProfilePage />
           </ProtectedRoute>
         }

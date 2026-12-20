@@ -12,6 +12,7 @@ interface AuthContextValue {
     password: string;
     school: string;
     subject: string;
+    role?: 'teacher' | 'student';
   }) => Promise<User>;
   updateProfile: (patch: Partial<User>) => Promise<User>;
   logout: () => void;
@@ -35,8 +36,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const register = useCallback(
-    async (payload: { name: string; email: string; password: string; school: string; subject: string }) => {
-      const created = await services.auth.register({ ...payload, role: 'teacher' });
+    async (payload: {
+      name: string;
+      email: string;
+      password: string;
+      school: string;
+      subject: string;
+      role?: 'teacher' | 'student';
+    }) => {
+      const created = await services.auth.register({
+        ...payload,
+        role: payload.role === 'student' ? 'student' : 'teacher',
+      });
       setUser(created);
       return created;
     },

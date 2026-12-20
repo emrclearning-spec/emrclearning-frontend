@@ -1,16 +1,16 @@
 export const STORAGE_KEYS = {
-  AUTH_USER: 'learnhub_auth_user_v4',
-  USERS: 'learnhub_users_v4',
-  CATEGORIES: 'learnhub_categories_v4',
-  COURSES: 'learnhub_courses_v4',
-  ENROLLMENTS: 'learnhub_enrollments_v4',
-  PURCHASES: 'learnhub_purchases_v4',
-  LIVE_SESSIONS: 'learnhub_live_sessions_v4',
-  NOTES: 'learnhub_notes_v4',
-  QUESTIONS: 'learnhub_questions_v4',
-  NOTIFICATIONS: 'learnhub_notifications_v4',
-  PRICING_SETTINGS: 'learnhub_pricing_settings_v4',
-  CART: 'learnhub_cart_v4',
+  AUTH_USER: 'learnhub_auth_user_v5',
+  USERS: 'learnhub_users_v5',
+  CATEGORIES: 'learnhub_categories_v5',
+  COURSES: 'learnhub_courses_v5',
+  ENROLLMENTS: 'learnhub_enrollments_v5',
+  PURCHASES: 'learnhub_purchases_v5',
+  LIVE_SESSIONS: 'learnhub_live_sessions_v5',
+  NOTES: 'learnhub_notes_v5',
+  QUESTIONS: 'learnhub_questions_v5',
+  NOTIFICATIONS: 'learnhub_notifications_v5',
+  PRICING_SETTINGS: 'learnhub_pricing_settings_v5',
+  CART: 'learnhub_cart_v5',
 } as const;
 
 export function readStorage<T>(key: string, fallback: T): T {

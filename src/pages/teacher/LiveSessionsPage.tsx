@@ -7,13 +7,13 @@ import { SafeImage } from '../../components/ui/SafeImage';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { TeacherLayout } from '../../layouts/TeacherLayout';
+import { PortalLayout } from '../../layouts/PortalLayout';
 import { services } from '../../services';
 import { LiveSession } from '../../types';
 import { formatCurrency } from '../../utils/format';
 
 export const LiveSessionsPage: React.FC = () => {
-  useDocumentTitle('Live Workshops — OU Learning Hub Teacher');
+  useDocumentTitle('Live Workshops — EMRC Learning Hub Teacher');
   const { user } = useAuth();
   const { showToast } = useToast();
   const [searchParams] = useSearchParams();
@@ -37,9 +37,9 @@ export const LiveSessionsPage: React.FC = () => {
 
   if (loading || !user) {
     return (
-      <TeacherLayout>
+      <PortalLayout>
         <LoadingState />
-      </TeacherLayout>
+      </PortalLayout>
     );
   }
 
@@ -62,7 +62,7 @@ export const LiveSessionsPage: React.FC = () => {
   };
 
   return (
-    <TeacherLayout>
+    <PortalLayout>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-headline text-headline-lg text-light-on-surface">
@@ -213,6 +213,6 @@ export const LiveSessionsPage: React.FC = () => {
 
       {/* Interactive Online Live Classroom Room */}
       <LiveSessionRoomModal session={activeRoom} onClose={() => setActiveRoom(null)} />
-    </TeacherLayout>
+    </PortalLayout>
   );
 };

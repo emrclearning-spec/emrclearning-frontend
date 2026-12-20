@@ -14,7 +14,7 @@ import {
   SkipBack,
   SkipForward,
 } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { EMRC_CHANNEL_URL, getYoutubeThumbnail } from '../../assets/images';
 import { LoadingState } from '../../components/ui/LoadingState';
 import { SafeImage } from '../../components/ui/SafeImage';
@@ -26,6 +26,8 @@ import { Course, CourseLesson, CourseQuestion, Enrollment, ReflectionNote } from
 
 export const CourseLearningPlayerPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
+  const requestedLessonId = searchParams.get('lesson');
   const { user } = useAuth();
   const { showToast } = useToast();
 
@@ -53,7 +55,7 @@ export const CourseLearningPlayerPage: React.FC = () => {
   const [noteInput, setNoteInput] = useState('');
   const [qaInput, setQaInput] = useState('');
 
-  useDocumentTitle(course ? `${course.title} — Course Player | OU Learning Hub` : 'Course Player — OU Learning Hub');
+  useDocumentTitle(course ? `${course.title} — Course Player | EMRC Learning Hub` : 'Course Player — EMRC Learning Hub');
 
   useEffect(() => {
     const teacherId = user?.id || 'usr-teacher-1';
@@ -68,6 +70,10 @@ export const CourseLearningPlayerPage: React.FC = () => {
       if (targetCourse) {
         setCourse(targetCourse);
         const defaultLesson =
+          (requestedLessonId &&
+          targetCourse.modules.some((m) => m.lessons.some((l) => l.id === requestedLessonId))
+            ? requestedLessonId
+            : null) ||
           enr?.lastLessonId ||
           targetCourse.modules[1]?.lessons[1]?.id ||
           targetCourse.modules[0]?.lessons[0]?.id ||
@@ -181,7 +187,7 @@ export const CourseLearningPlayerPage: React.FC = () => {
 
   const handleDownloadMaterial = (title: string) => {
     const blob = new Blob(
-      [`OU Learning Hub Teacher Training Resource\nCourse: ${course.title}\nFile: ${title}\nDownloaded by: ${user?.name || 'Teacher'}`],
+      [`EMRC Learning Hub Teacher Training Resource\nCourse: ${course.title}\nFile: ${title}\nDownloaded by: ${user?.name || 'Teacher'}`],
       { type: 'text/plain;charset=utf-8' }
     );
     const url = URL.createObjectURL(blob);
@@ -217,7 +223,7 @@ export const CourseLearningPlayerPage: React.FC = () => {
       <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-2 sm:gap-4 border-b border-light-surface-container bg-light-surface-container-lowest px-4 sm:px-6 py-2">
         <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
           <Link
-            to="/teacher/dashboard"
+            to={user?.role === 'student' ? '/student/dashboard' : '/teacher/dashboard'}
             className="inline-flex items-center gap-1.5 sm:gap-2 rounded border border-light-outline-variant bg-light-surface-container-lowest px-2.5 sm:px-3 py-1.5 font-label text-label-md sm:text-label-lg text-light-on-surface hover:bg-light-surface-container-low transition-colors shrink-0"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />

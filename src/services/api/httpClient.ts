@@ -14,7 +14,7 @@ export const httpClient = axios.create({
 });
 
 httpClient.interceptors.request.use((config) => {
-  const raw = localStorage.getItem('learnhub_auth_user_v4');
+  const raw = localStorage.getItem('learnhub_auth_user_v5');
   if (raw) {
     try {
       const user = JSON.parse(raw) as { id?: string; role?: string };

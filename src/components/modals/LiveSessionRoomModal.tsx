@@ -77,7 +77,7 @@ export const LiveSessionRoomModal: React.FC<LiveSessionRoomModalProps> = ({
   const streamVideoId = extractYoutubeId(session.youtubeVideoId || '') || '0gWXWQepgK8';
 
   const handleCopyInvite = () => {
-    const shareText = `OU Learning Hub Live Session: ${session.title} | Room: ${session.meetingRoomCode}`;
+    const shareText = `EMRC Learning Hub Live Session: ${session.title} | Room: ${session.meetingRoomCode}`;
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(shareText).catch(() => {});
     }
@@ -234,7 +234,7 @@ export const LiveSessionRoomModal: React.FC<LiveSessionRoomModalProps> = ({
           <p className="font-body text-body-sm text-light-on-surface-variant">
             {isHost
               ? `Host controls active · ${session.bookedTeacherIds.length + 28}/${session.capacity} seats filled · Attendance syncs automatically.`
-              : 'Attendance automatically logged toward your OU Learning Hub PD hours.'}
+              : 'Attendance automatically logged toward your EMRC Learning Hub PD hours.'}
           </p>
         </div>
 

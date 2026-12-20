@@ -11,11 +11,11 @@ import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { AdminLayout } from '../../layouts/AdminLayout';
 import { services } from '../../services';
-import { Category, Course, CourseStatus } from '../../types';
+import { Category, Course, CourseAudienceRole, CourseStatus } from '../../types';
 import { extractYoutubeId, formatCurrency } from '../../utils/format';
 
 export const AdminCoursesPage: React.FC = () => {
-  useDocumentTitle('Course & Video Management — OU Learning Hub Admin');
+  useDocumentTitle('Course & Video Management — EMRC Learning Hub Admin');
   const { showToast } = useToast();
   const [searchParams] = useSearchParams();
 
@@ -23,11 +23,13 @@ export const AdminCoursesPage: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusTab, setStatusTab] = useState<'all' | CourseStatus>('all');
+  const [audienceFilter, setAudienceFilter] = useState<'all' | CourseAudienceRole>('all');
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
 
   // Quick Upload Training Video form (from Stitch admin_course_approval)
   const [quickTitle, setQuickTitle] = useState('');
   const [quickCategoryId, setQuickCategoryId] = useState('cat-digital-he');
+  const [quickAudienceRole, setQuickAudienceRole] = useState<CourseAudienceRole>('teacher');
   const [quickFileName, setQuickFileName] = useState('');
   const [quickYoutubeId, setQuickYoutubeId] = useState('');
   const [priceOnline, setPriceOnline] = useState(1499);
@@ -57,14 +59,15 @@ export const AdminCoursesPage: React.FC = () => {
     const q = searchQuery.trim().toLowerCase();
     return courses.filter((c) => {
       const statusOk = statusTab === 'all' || c.status === statusTab;
+      const audOk = audienceFilter === 'all' || (c.targetAudienceRole || 'teacher') === audienceFilter;
       const qOk =
         !q ||
         c.title.toLowerCase().includes(q) ||
         c.categoryName.toLowerCase().includes(q) ||
         c.trainerName.toLowerCase().includes(q);
-      return statusOk && qOk;
+      return statusOk && audOk && qOk;
     });
-  }, [courses, statusTab, searchQuery]);
+  }, [courses, statusTab, audienceFilter, searchQuery]);
 
   const handleQuickUpload = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,6 +96,7 @@ export const AdminCoursesPage: React.FC = () => {
       difficulty: 'Intermediate',
       pdHours: 3.5,
       status: 'published',
+      targetAudienceRole: quickAudienceRole,
       tags: ['featured'],
       badgeLabel: 'Online · Offline · Live',
       badgeTone: 'primary',
@@ -305,6 +309,22 @@ export const AdminCoursesPage: React.FC = () => {
             />
           </div>
 
+          <div className="md:col-span-3 flex flex-col gap-1.5">
+            <label htmlFor="video-audience" className="font-label text-label-lg text-light-on-surface">
+              Target Portal Audience
+            </label>
+            <select
+              id="video-audience"
+              value={quickAudienceRole}
+              onChange={(e) => setQuickAudienceRole(e.target.value as CourseAudienceRole)}
+              className="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+            >
+              <option value="teacher">Teachers Only</option>
+              <option value="student">Students Only (Sanskrit)</option>
+              <option value="both">Both Teachers &amp; Students</option>
+            </select>
+          </div>
+
           <div className="md:col-span-3 flex items-end">
             <button
               type="submit"
@@ -353,6 +373,20 @@ export const AdminCoursesPage: React.FC = () => {
             {tab.label}
           </button>
         ))}
+        <div className="ml-auto flex items-center gap-2">
+          <span className="font-label text-label-sm text-light-outline">Audience:</span>
+          <select
+            value={audienceFilter}
+            onChange={(e) => setAudienceFilter(e.target.value as 'all' | CourseAudienceRole)}
+            aria-label="Filter by target audience"
+            className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 font-label text-label-md text-light-on-surface"
+          >
+            <option value="all">All Portals</option>
+            <option value="teacher">Teachers Only</option>
+            <option value="student">Students Only</option>
+            <option value="both">Teachers &amp; Students</option>
+          </select>
+        </div>
       </div>
 
       {/* Course Library List */}
@@ -386,6 +420,13 @@ export const AdminCoursesPage: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span className={`rounded-full px-2.5 py-0.5 font-label text-label-md capitalize ${statusPill}`}>
                         {course.status === 'pending' ? 'Pending Review' : course.status}
+                      </span>
+                      <span className="rounded-full bg-light-tertiary-container px-2.5 py-0.5 font-label text-label-sm text-light-on-tertiary-container">
+                        {course.targetAudienceRole === 'student'
+                          ? 'For Students'
+                          : course.targetAudienceRole === 'both'
+                          ? 'Teachers & Students'
+                          : 'For Teachers'}
                       </span>
                       <span className="font-body text-body-sm text-light-on-surface-variant">
                         {course.categoryName} · {course.modules.reduce((s, m) => s + m.lessons.length, 0)} items (

@@ -34,6 +34,7 @@ import { services } from '../../services';
 import {
   Category,
   Course,
+  CourseAudienceRole,
   CourseLesson,
   CourseMaterial,
   CourseModule,
@@ -62,8 +63,8 @@ export const AdminCourseWizardPage: React.FC = () => {
 
   useDocumentTitle(
     isEditing
-      ? 'Edit Course Studio — OU Learning Hub Admin'
-      : 'New Course Studio — OU Learning Hub Admin'
+      ? 'Edit Course Studio — EMRC Learning Hub Admin'
+      : 'New Course Studio — EMRC Learning Hub Admin'
   );
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -82,6 +83,7 @@ export const AdminCourseWizardPage: React.FC = () => {
   const [gradeLevel, setGradeLevel] = useState('UG / PG Faculty · OU Hyderabad');
   const [language, setLanguage] = useState('English');
   const [difficulty, setDifficulty] = useState<Course['difficulty']>('Intermediate');
+  const [targetAudienceRole, setTargetAudienceRole] = useState<CourseAudienceRole>('teacher');
   const [trainerName, setTrainerName] = useState('Prof. Patrick Anthony');
   const [trainerTitle, setTrainerTitle] = useState('EMRC Production & Faculty Lead');
   const [trainerBio, setTrainerBio] = useState(
@@ -203,6 +205,7 @@ export const AdminCourseWizardPage: React.FC = () => {
         setGradeLevel(existing.gradeLevel);
         setLanguage(existing.language);
         setDifficulty(existing.difficulty);
+        setTargetAudienceRole(existing.targetAudienceRole || 'teacher');
         setTrainerName(existing.trainerName);
         setTrainerTitle(existing.trainerTitle);
         setTrainerBio(existing.trainerBio);
@@ -554,7 +557,7 @@ export const AdminCourseWizardPage: React.FC = () => {
         subcategory: subcategory.trim() || 'EMRC Digital Pedagogy',
         trainerName: trainerName.trim(),
         trainerTitle: trainerTitle.trim() || 'EMRC Faculty Lead',
-        trainerBio: trainerBio.trim() || 'Master Trainer at OU Learning Hub.',
+        trainerBio: trainerBio.trim() || 'Master Trainer at EMRC Learning Hub.',
         trainerAvatar: trainerAvatar || STITCH_IMAGES.trainerElena,
         trainerTrainedCount,
         thumbnail: thumbnail || STITCH_IMAGES.higherEd2047,
@@ -566,6 +569,7 @@ export const AdminCourseWizardPage: React.FC = () => {
         difficulty,
         pdHours: Number(pdHours) || 4,
         status,
+        targetAudienceRole,
         tags,
         badgeLabel:
           status === 'draft'
@@ -876,10 +880,24 @@ export const AdminCourseWizardPage: React.FC = () => {
                     className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
                   >
                     <option value="English">English</option>
+                    <option value="Sanskrit & English">Sanskrit &amp; English</option>
                     <option value="Telugu">Telugu</option>
                     <option value="Hindi">Hindi</option>
                     <option value="Urdu">Urdu</option>
                     <option value="English & Telugu">English &amp; Telugu</option>
+                  </select>
+                </label>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-lg text-light-on-surface">Target Portal Audience</span>
+                  <select
+                    value={targetAudienceRole}
+                    onChange={(e) => setTargetAudienceRole(e.target.value as CourseAudienceRole)}
+                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+                  >
+                    <option value="teacher">Teachers Only</option>
+                    <option value="student">Students Only (Sanskrit / Subject)</option>
+                    <option value="both">Both Teachers &amp; Students</option>
                   </select>
                 </label>
 

@@ -8,13 +8,13 @@ import { SafeImage } from '../../components/ui/SafeImage';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { TeacherLayout } from '../../layouts/TeacherLayout';
+import { PortalLayout } from '../../layouts/PortalLayout';
 import { services } from '../../services';
 import { Course, Enrollment } from '../../types';
 import { formatFormatLabel } from '../../utils/format';
 
 export const MyCoursesPage: React.FC = () => {
-  useDocumentTitle('My Trainings — OU Learning Hub Teacher');
+  useDocumentTitle('My Trainings — EMRC Learning Hub Teacher');
   const { user } = useAuth();
   const { showToast } = useToast();
 
@@ -71,27 +71,31 @@ export const MyCoursesPage: React.FC = () => {
 
   if (loading || !user) {
     return (
-      <TeacherLayout>
+      <PortalLayout>
         <LoadingState />
-      </TeacherLayout>
+      </PortalLayout>
     );
   }
 
   return (
-    <TeacherLayout
+    <PortalLayout
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
-      searchPlaceholder="Filter your purchased trainings..."
+      searchPlaceholder={
+        user.role === 'student' ? 'Filter your Sanskrit courses...' : 'Filter your purchased trainings...'
+      }
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-headline text-headline-lg text-light-on-surface">My Trainings</h1>
+          <h1 className="font-headline text-headline-lg text-light-on-surface">
+            {user.role === 'student' ? 'My Courses' : 'My Trainings'}
+          </h1>
           <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-            Resume video lessons, manage offline downloads, and claim PD certificates.
+            Resume video lessons, manage offline downloads, and claim certificates.
           </p>
         </div>
         <Link
-          to="/teacher/catalog"
+          to={user.role === 'student' ? '/student/subjects' : '/teacher/catalog'}
           className="inline-flex items-center justify-center rounded bg-light-primary px-5 py-2.5 font-label text-label-lg text-light-on-primary shadow-sm hover:bg-primary-800 transition-colors w-fit"
         >
           Explore More Trainings
@@ -270,6 +274,6 @@ export const MyCoursesPage: React.FC = () => {
           </div>
         )}
       </Modal>
-    </TeacherLayout>
+    </PortalLayout>
   );
 };

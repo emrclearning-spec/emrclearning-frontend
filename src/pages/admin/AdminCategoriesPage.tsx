@@ -11,7 +11,7 @@ import { services } from '../../services';
 import { Category } from '../../types';
 
 export const AdminCategoriesPage: React.FC = () => {
-  useDocumentTitle('Training Categories — OU Learning Hub Admin');
+  useDocumentTitle('Training Categories — EMRC Learning Hub Admin');
   const { showToast } = useToast();
 
   const [categories, setCategories] = useState<Category[]>([]);

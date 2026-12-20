@@ -13,7 +13,7 @@ import { Course, LiveSession } from '../../types';
 import { extractYoutubeId, formatCurrency } from '../../utils/format';
 
 export const AdminLiveSessionsPage: React.FC = () => {
-  useDocumentTitle('Live Sessions Scheduling — OU Learning Hub Admin');
+  useDocumentTitle('Live Sessions Scheduling — EMRC Learning Hub Admin');
   const { showToast } = useToast();
 
   const [sessions, setSessions] = useState<LiveSession[]>([]);

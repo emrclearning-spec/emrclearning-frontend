@@ -45,7 +45,7 @@ export const CourseDetailsPage: React.FC = () => {
   const [openModuleIds, setOpenModuleIds] = useState<Record<string, boolean>>({});
   const [addedToCart, setAddedToCart] = useState(false);
 
-  useDocumentTitle(course ? `${course.title} — OU Learning Hub` : 'Training Details — OU Learning Hub');
+  useDocumentTitle(course ? `${course.title} — EMRC Learning Hub` : 'Training Details — EMRC Learning Hub');
 
   useEffect(() => {
     setLoading(true);

@@ -26,7 +26,7 @@ import { Category, Course, LiveSession } from '../../types';
 import { formatCurrency } from '../../utils/format';
 
 export const LandingPage: React.FC = () => {
-  useDocumentTitle('OU Learning Hub — Elevate Your Teaching. Empower Every Classroom.');
+  useDocumentTitle('EMRC Learning Hub — Elevate Your Teaching. Empower Every Classroom.');
 
   const { user } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
@@ -169,6 +169,53 @@ export const LandingPage: React.FC = () => {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Choose Portal: Teacher Portal vs Student Portal (Sanskrit) */}
+      <section className="py-8 border-b border-light-surface-container bg-light-surface">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+          <Link
+            to="/for-teachers"
+            className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-6 shadow-sm hover:border-light-primary transition-colors flex flex-col justify-between gap-3"
+          >
+            <div>
+              <span className="rounded-full bg-light-primary-container px-3 py-1 font-label text-label-sm text-light-on-primary-container">
+                Teacher Portal
+              </span>
+              <h2 className="font-headline text-headline-md text-light-on-surface mt-3">
+                Faculty &amp; Teacher Training Hub
+              </h2>
+              <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
+                Dedicated landing page for EMRC Osmania University faculty workshops, PD credits, and
+                4-quadrant pedagogy courses.
+              </p>
+            </div>
+            <span className="font-label text-label-lg text-light-primary">
+              Explore Teacher Portal →
+            </span>
+          </Link>
+
+          <Link
+            to="/for-students"
+            className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-6 shadow-sm hover:border-light-tertiary transition-colors flex flex-col justify-between gap-3"
+          >
+            <div>
+              <span className="rounded-full bg-light-tertiary-container px-3 py-1 font-label text-label-sm text-light-on-tertiary-container">
+                Student Portal · Sanskrit
+              </span>
+              <h2 className="font-headline text-headline-md text-light-on-surface mt-3">
+                Sanskrit Academy &amp; Subject-Wise Videos
+              </h2>
+              <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
+                Dedicated student landing page featuring OU Degree Sem-I &amp; II Sanskrit,
+                Sandhulu, Shabdas, Prathama Deeksha, and Bhagavad Gita tracks.
+              </p>
+            </div>
+            <span className="font-label text-label-lg text-light-tertiary">
+              Explore Student Sanskrit Portal →
+            </span>
+          </Link>
         </div>
       </section>
 

@@ -61,11 +61,14 @@ export const mockAuthService = {
       name: payload.name.trim(),
       email: payload.email.trim().toLowerCase(),
       password: payload.password,
-      role: payload.role || 'teacher',
-      school: payload.school.trim() || 'District School',
-      subject: payload.subject.trim() || 'Classroom Educator',
+      role: payload.role === 'student' ? 'student' : 'teacher',
+      school: payload.school.trim() || 'Osmania University',
+      subject: payload.subject.trim() || (payload.role === 'student' ? 'Sanskrit & IKS' : 'Classroom Educator'),
       initials: getInitials(payload.name),
-      bio: 'Classroom educator pursuing accredited professional development on OU Learning Hub.',
+      bio:
+        payload.role === 'student'
+          ? 'Student enrolled in Sanskrit Academy & EMRC Learning Hub subject tracks.'
+          : 'Classroom educator pursuing accredited professional development on EMRC Learning Hub.',
       status: 'active',
       joinedAt: new Date().toISOString().slice(0, 10),
       pdHoursTarget: 30,

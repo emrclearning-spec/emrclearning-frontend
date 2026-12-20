@@ -1,15 +1,20 @@
 import React, { useState } from 'react';
 import { ArrowRight, Building2, GraduationCap, Lock, Mail, User as UserIcon } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 export const RegisterPage: React.FC = () => {
-  useDocumentTitle('Create Teacher Account — OU Learning Hub');
+  useDocumentTitle('Create Account — EMRC Learning Hub');
   const { register } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  const [role, setRole] = useState<'teacher' | 'student'>(
+    searchParams.get('role') === 'student' ? 'student' : 'teacher'
+  );
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -38,11 +43,12 @@ export const RegisterPage: React.FC = () => {
         name,
         email,
         password,
-        school: school || 'Lincoln District School',
-        subject: subject || 'Classroom Teacher',
+        school: school || 'Osmania University, Hyderabad',
+        subject: subject || (role === 'student' ? 'B.A. Sanskrit' : 'Classroom Teacher'),
+        role,
       });
-      showToast(`Welcome to OU Learning Hub, ${created.name}!`);
-      navigate('/teacher/dashboard');
+      showToast(`Welcome to EMRC Learning Hub, ${created.name}!`);
+      navigate(created.role === 'student' ? '/student/dashboard' : '/teacher/dashboard');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to register.');
     } finally {
@@ -58,17 +64,45 @@ export const RegisterPage: React.FC = () => {
             <span className="inline-flex h-10 w-10 items-center justify-center rounded bg-light-primary text-light-on-primary shadow-sm">
               <GraduationCap className="h-5 w-5" aria-hidden="true" />
             </span>
-            <span className="font-headline text-headline-md text-light-on-surface">OU Learning Hub</span>
+            <span className="font-headline text-headline-md text-light-on-surface">EMRC Learning Hub</span>
           </Link>
           <div>
-            <h1 className="font-headline text-headline-lg text-light-on-surface">Create Teacher Account</h1>
+            <h1 className="font-headline text-headline-lg text-light-on-surface">
+              {role === 'student' ? 'Create Student Account' : 'Create Teacher Account'}
+            </h1>
             <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-              Access Online, Offline & Live educator professional development
+              {role === 'student'
+                ? 'Access Sanskrit Academy OU & subject-wise degree videos'
+                : 'Access Online, Offline & Live educator professional development'}
             </p>
           </div>
         </div>
 
         <div className="rounded-lg border border-light-surface-container bg-light-surface-container-lowest p-6 sm:p-8 shadow-sm flex flex-col gap-5">
+          <div className="grid grid-cols-2 gap-2 rounded-md bg-light-surface p-1 border border-light-surface-container">
+            <button
+              type="button"
+              onClick={() => setRole('teacher')}
+              className={`rounded py-2 font-label text-label-md transition-colors ${
+                role === 'teacher'
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'text-light-on-surface-variant hover:text-light-on-surface'
+              }`}
+            >
+              Teacher / Faculty
+            </button>
+            <button
+              type="button"
+              onClick={() => setRole('student')}
+              className={`rounded py-2 font-label text-label-md transition-colors ${
+                role === 'student'
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'text-light-on-surface-variant hover:text-light-on-surface'
+              }`}
+            >
+              Student (Sanskrit)
+            </button>
+          </div>
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {error && (
               <div className="rounded border border-light-error bg-light-error-container px-4 py-3 font-body text-body-sm text-light-on-error-container">
