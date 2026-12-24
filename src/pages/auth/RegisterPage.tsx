@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import { ArrowRight, Building2, GraduationCap, Lock, Mail, User as UserIcon } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { apiAuthService } from '../../services/api/authService';
 
 export const RegisterPage: React.FC = () => {
   useDocumentTitle('Create Account — EMRC Learning Hub');
-  const { register } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -22,11 +21,13 @@ export const RegisterPage: React.FC = () => {
   const [subject, setSubject] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setSuccess('');
 
     if (!name.trim() || !email.trim() || !password.trim()) {
       setError('Full name, email, and password are required.');
@@ -39,7 +40,7 @@ export const RegisterPage: React.FC = () => {
 
     setLoading(true);
     try {
-      const created = await register({
+      await apiAuthService.register({
         name,
         email,
         password,
@@ -47,8 +48,9 @@ export const RegisterPage: React.FC = () => {
         subject: subject || (role === 'student' ? 'B.A. Sanskrit' : 'Classroom Teacher'),
         role,
       });
-      showToast(`Welcome to EMRC Learning Hub, ${created.name}!`);
-      navigate(created.role === 'student' ? '/student/dashboard' : '/teacher/dashboard');
+      setSuccess('Details saved successfully');
+      showToast('Details saved successfully');
+      navigate(`/login?role=${role}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to register.');
     } finally {
@@ -110,6 +112,16 @@ export const RegisterPage: React.FC = () => {
               </div>
             )}
 
+            {success && (
+              <div className="rounded border border-emerald-300 bg-emerald-50 px-4 py-3 font-body text-body-sm text-emerald-800">
+                {success}{' '}
+                <Link to="/login" className="font-label text-label-lg underline hover:text-emerald-900">
+                  Sign in to the portal
+                </Link>
+                .
+              </div>
+            )}
+
             <label className="flex flex-col gap-1.5">
               <span className="font-label text-label-lg text-light-on-surface">Full Name</span>
               <div className="relative flex items-center">
@@ -138,7 +150,7 @@ export const RegisterPage: React.FC = () => {
               </div>
             </label>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className={role === 'student' ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'grid grid-cols-1 gap-3'}>
               <label className="flex flex-col gap-1.5">
                 <span className="font-label text-label-lg text-light-on-surface">School / District</span>
                 <div className="relative flex items-center">
@@ -153,16 +165,18 @@ export const RegisterPage: React.FC = () => {
                 </div>
               </label>
 
-              <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-lg text-light-on-surface">Grade / Subject</span>
-                <input
-                  type="text"
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  placeholder="STEM · Grades 6-8"
-                  className="w-full rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:bg-light-surface-container-lowest focus:outline-none"
-                />
-              </label>
+              {role === 'student' && (
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-lg text-light-on-surface">Grade / Subject</span>
+                  <input
+                    type="text"
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    placeholder="STEM · Grades 6-8"
+                    className="w-full rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:bg-light-surface-container-lowest focus:outline-none"
+                  />
+                </label>
+              )}
             </div>
 
             <label className="flex flex-col gap-1.5">
@@ -184,7 +198,13 @@ export const RegisterPage: React.FC = () => {
               disabled={loading}
               className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded bg-light-primary px-5 py-2.5 font-label text-label-lg text-light-on-primary shadow-sm hover:bg-primary-800 disabled:opacity-60 transition-colors"
             >
-              <span>{loading ? 'Creating Account...' : 'Register as Teacher'}</span>
+              <span>
+                {loading
+                  ? 'Creating Account...'
+                  : role === 'student'
+                    ? 'Register as Student'
+                    : 'Register as Teacher'}
+              </span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>

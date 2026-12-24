@@ -1,3 +1,4 @@
+import { apiAuthService } from './api/authService';
 import { mockAnalyticsService } from './mock/analyticsService';
 import { mockAuthService } from './mock/authService';
 import { mockCategoryService } from './mock/categoryService';
@@ -8,7 +9,10 @@ import { mockPaymentService } from './mock/paymentService';
 import { mockTeacherService } from './mock/teacherService';
 
 export const services = {
-  auth: mockAuthService,
+  auth: {
+    ...mockAuthService,
+    register: apiAuthService.register,
+  },
   courses: mockCourseService,
   categories: mockCategoryService,
   enrollments: mockEnrollmentService,

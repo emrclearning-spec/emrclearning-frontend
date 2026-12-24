@@ -94,7 +94,9 @@ export const LoginPage: React.FC = () => {
           <div>
             <h1 className="font-headline text-headline-lg text-light-on-surface">Sign in to EMRC Learning Hub</h1>
             <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-              Teacher Training Management Platform
+              {initialRole === 'student'
+                ? 'Student Learning Portal'
+                : 'Teacher Training Management Platform'}
             </p>
           </div>
         </div>
@@ -108,7 +110,9 @@ export const LoginPage: React.FC = () => {
             )}
 
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-lg text-light-on-surface">Work Email</span>
+              <span className="font-label text-label-lg text-light-on-surface">
+                {initialRole === 'student' ? 'Student Email' : 'Work Email'}
+              </span>
               <div className="relative flex items-center">
                 <Mail className="h-4 w-4 text-light-outline absolute left-3.5 pointer-events-none" />
                 <input
@@ -194,7 +198,7 @@ export const LoginPage: React.FC = () => {
 
           <div className="flex items-center justify-between text-body-sm font-body text-light-on-surface-variant pt-1">
             <span>
-              New educator?{' '}
+              {initialRole === 'student' ? 'New student?' : 'New educator?'}{' '}
               <Link to="/register" className="font-label text-label-lg text-light-primary hover:underline">
                 Create account
               </Link>
