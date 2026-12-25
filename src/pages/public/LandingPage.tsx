@@ -81,7 +81,8 @@ export const LandingPage: React.FC = () => {
             </span>
 
             <h1 className="font-headline text-display-lg-mobile lg:text-display-lg text-balance text-light-on-surface">
-              Elevate Your Teaching. Empower Every Classroom.
+              Elevate Your Teaching.{' '}
+              <span className="text-light-primary block">Empower Every Classroom.</span>
             </h1>
 
             <p className="font-body text-body-lg text-pretty max-w-prose text-light-on-surface-variant">
@@ -91,9 +92,12 @@ export const LandingPage: React.FC = () => {
             </p>
 
             {/* Hero Search Bar */}
-            <form onSubmit={handleHeroSearchSubmit} className="flex flex-col sm:flex-row gap-3">
+            <form
+              onSubmit={handleHeroSearchSubmit}
+              className="flex flex-col sm:flex-row gap-2 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-1.5 shadow-sm"
+            >
               <div className="relative flex-1 flex items-center">
-                <span aria-hidden="true" className="pointer-events-none absolute left-4 text-light-outline">
+                <span aria-hidden="true" className="pointer-events-none absolute left-3.5 text-light-outline">
                   <Search className="h-5 w-5" />
                 </span>
                 <input
@@ -101,12 +105,12 @@ export const LandingPage: React.FC = () => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search pedagogy, AI lesson planning, classroom management..."
-                  className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-11 pr-4 py-3 font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none focus:ring-2 focus:ring-primary-100"
+                  className="w-full rounded-lg bg-transparent pl-10 pr-4 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-2 rounded bg-light-primary px-6 py-3 text-light-on-primary shadow-sm transition-colors hover:bg-primary-800"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-light-primary px-6 py-2.5 text-light-on-primary shadow-sm transition-colors hover:bg-primary-800"
               >
                 <span className="font-label text-label-lg">Find Trainings</span>
               </button>
@@ -129,13 +133,35 @@ export const LandingPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="lg:col-span-6">
-            <div className="relative overflow-hidden rounded-lg border border-light-surface-container bg-light-surface-container-low shadow-sm">
-              <SafeImage
-                src={STITCH_IMAGES.heroTraining}
-                alt="Teacher completing professional development training on a laptop"
-                className="h-56 sm:h-80 lg:h-96 w-full object-cover"
-              />
+          <div className="lg:col-span-6 relative pt-4">
+            <div className="hidden sm:flex items-center justify-between px-2 mb-2">
+              <span className="rounded-full border border-light-surface-container bg-light-surface-container-lowest px-3 py-1 font-label text-label-sm text-light-on-surface-variant shadow-sm">
+                4-Quadrant Pedagogy
+              </span>
+              <span className="rounded-full border border-light-surface-container bg-light-surface-container-lowest px-3 py-1 font-label text-label-sm text-light-on-surface-variant shadow-sm">
+                UGC / CEC Certified
+              </span>
+            </div>
+            <div className="relative overflow-hidden rounded-xl border border-light-surface-container bg-light-surface-container-low shadow-md">
+              <div className="relative">
+                <SafeImage
+                  src={STITCH_IMAGES.heroTraining}
+                  alt="Teacher completing professional development training on a laptop"
+                  className="h-56 sm:h-80 lg:h-96 w-full object-cover"
+                />
+                <span className="absolute top-3 left-3 rounded-full bg-slate-900/65 backdrop-blur-sm px-3 py-1 font-label text-label-sm text-white">
+                  Live &amp; On-Demand · 4-Quadrant Modules
+                </span>
+                <Link
+                  to="/preview/crs-1"
+                  aria-label="Preview Player"
+                  className="absolute inset-0 flex items-center justify-center group"
+                >
+                  <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-white/90 text-light-primary shadow-lg transition-transform group-hover:scale-105">
+                    <PlayCircle className="h-9 w-9" />
+                  </span>
+                </Link>
+              </div>
               <div className="border-t border-light-surface-container bg-light-surface-container-lowest p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-light-secondary-container text-light-secondary shrink-0">
@@ -151,19 +177,12 @@ export const LandingPage: React.FC = () => {
                   </div>
                 </div>
                 <div className="flex items-center gap-4 shrink-0">
-                  <a
-                    href={EMRC_CHANNEL_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-label text-label-md text-light-on-surface-variant hover:text-light-primary hover:underline"
-                  >
-                    YouTube Channel
-                  </a>
                   <Link
                     to="/preview/crs-1"
-                    className="font-label text-label-lg text-light-primary hover:underline"
+                    className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary hover:underline"
                   >
-                    Preview Player
+                    <PlayCircle className="h-4 w-4" aria-hidden="true" />
+                    <span>Preview Player →</span>
                   </Link>
                 </div>
               </div>
@@ -177,7 +196,7 @@ export const LandingPage: React.FC = () => {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 grid grid-cols-1 md:grid-cols-2 gap-5">
           <Link
             to="/for-teachers"
-            className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-6 shadow-sm hover:border-light-primary transition-colors flex flex-col justify-between gap-3"
+            className="rounded-xl border border-primary-100 bg-primary-50/60 p-6 shadow-sm hover:border-light-primary transition-colors flex flex-col justify-between gap-3"
           >
             <div>
               <span className="rounded-full bg-light-primary-container px-3 py-1 font-label text-label-sm text-light-on-primary-container">
@@ -187,8 +206,7 @@ export const LandingPage: React.FC = () => {
                 Faculty &amp; Teacher Training Hub
               </h2>
               <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
-                Dedicated landing page for EMRC Osmania University faculty workshops, PD credits, and
-                4-quadrant pedagogy courses.
+                EMRC Osmania University faculty workshops, PD credits, and 4-quadrant pedagogy courses.
               </p>
             </div>
             <span className="font-label text-label-lg text-light-primary">
@@ -198,7 +216,7 @@ export const LandingPage: React.FC = () => {
 
           <Link
             to="/for-students"
-            className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-6 shadow-sm hover:border-light-tertiary transition-colors flex flex-col justify-between gap-3"
+            className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-6 shadow-sm hover:border-light-tertiary transition-colors flex flex-col justify-between gap-3"
           >
             <div>
               <span className="rounded-full bg-light-tertiary-container px-3 py-1 font-label text-label-sm text-light-on-tertiary-container">
@@ -208,8 +226,7 @@ export const LandingPage: React.FC = () => {
                 Sanskrit Academy &amp; Subject-Wise Videos
               </h2>
               <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
-                Dedicated student landing page featuring OU Degree Sem-I &amp; II Sanskrit,
-                Sandhulu, Shabdas, Prathama Deeksha, and Bhagavad Gita tracks.
+                OU Degree Sem-I &amp; II Sanskrit, Sandhi, Shabdas, Prathama Deeksha, and Bhagavad Gita tracks.
               </p>
             </div>
             <span className="font-label text-label-lg text-light-tertiary">
@@ -544,7 +561,11 @@ export const LandingPage: React.FC = () => {
                   Stream HD training modules anytime from any browser.
                 </p>
                 <p className="font-headline text-display-md tabular-nums text-light-on-surface mt-5">
-                  ₹1,199<span className="font-body text-body-md text-light-on-surface-variant">–₹1,499 / video</span>
+                  ₹1,199{' '}
+                  <span className="font-body text-body-md text-light-on-surface-variant line-through">
+                    ₹1,599
+                  </span>
+                  <span className="font-body text-body-md text-light-on-surface-variant"> / video</span>
                 </p>
                 <ul className="mt-6 flex flex-col gap-3 font-body text-body-md text-light-on-surface-variant">
                   <li className="flex items-center gap-2">
@@ -573,7 +594,7 @@ export const LandingPage: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-title text-title-lg text-light-on-surface">Offline Download</h3>
-                  <span className="rounded-full bg-light-primary-container px-2.5 py-0.5 font-label text-label-md text-light-on-primary-container">
+                  <span className="rounded-full bg-light-primary px-3 py-0.5 font-label text-label-sm text-light-on-primary">
                     Most Popular
                   </span>
                 </div>
@@ -581,7 +602,11 @@ export const LandingPage: React.FC = () => {
                   Watch without internet in classrooms or commutes.
                 </p>
                 <p className="font-headline text-display-md tabular-nums text-light-on-surface mt-5">
-                  ₹1,899<span className="font-body text-body-md text-light-on-surface-variant">–₹2,299 / video</span>
+                  ₹1,899{' '}
+                  <span className="font-body text-body-md text-light-on-surface-variant line-through">
+                    ₹2,299
+                  </span>
+                  <span className="font-body text-body-md text-light-on-surface-variant"> / video</span>
                 </p>
                 <ul className="mt-6 flex flex-col gap-3 font-body text-body-md text-light-on-surface-variant">
                   <li className="flex items-center gap-2">
@@ -612,8 +637,12 @@ export const LandingPage: React.FC = () => {
                 <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
                   Interactive live workshops with Admin Master Trainers.
                 </p>
-                <p className="font-headline text-display-md tabular-nums text-light-secondary mt-5">
-                  ₹3,299<span className="font-body text-body-md text-light-on-surface-variant">–₹3,999 / seat</span>
+                <p className="font-headline text-display-md tabular-nums text-light-on-surface mt-5">
+                  ₹3,299{' '}
+                  <span className="font-body text-body-md text-light-on-surface-variant line-through">
+                    ₹3,999
+                  </span>
+                  <span className="font-body text-body-md text-light-on-surface-variant"> / seat</span>
                 </p>
                 <ul className="mt-6 flex flex-col gap-3 font-body text-body-md text-light-on-surface-variant">
                   <li className="flex items-center gap-2">

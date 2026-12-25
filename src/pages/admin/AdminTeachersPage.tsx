@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { UserPlus } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Search, UserPlus } from 'lucide-react';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadingState } from '../../components/ui/LoadingState';
 import { Modal } from '../../components/ui/Modal';
@@ -8,6 +8,7 @@ import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { AdminLayout } from '../../layouts/AdminLayout';
 import { services } from '../../services';
+import { httpClient } from '../../services/api/httpClient';
 import { User, UserRole } from '../../types';
 
 export const AdminTeachersPage: React.FC = () => {
@@ -26,11 +27,30 @@ export const AdminTeachersPage: React.FC = () => {
   const [newSubject, setNewSubject] = useState('');
   const [newRole, setNewRole] = useState<UserRole>('teacher');
 
+  const hasFetched = useRef(false);
+
+  const fetchTeachers = () =>
+    httpClient
+      .get<User[]>('/admin/teachers')
+      .then((res) => {
+        const normalized = res.data.map((u) => ({
+          ...u,
+          role: (u.role?.toLowerCase() ?? 'teacher') as UserRole,
+          status: (u.status?.toLowerCase() ?? 'active') as User['status'],
+        }));
+        setUsers(normalized.filter((u) => u.role !== 'student'));
+      })
+      .catch(() => {
+        showToast('Unable to load teachers from server.', 'error');
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+
   useEffect(() => {
-    services.teachers.getAll().then((list) => {
-      setUsers(list);
-      setLoading(false);
-    });
+    if (hasFetched.current) return;
+    hasFetched.current = true;
+    fetchTeachers();
   }, []);
 
   const filtered = useMemo(() => {
@@ -48,31 +68,49 @@ export const AdminTeachersPage: React.FC = () => {
   }, [users, roleFilter, searchQuery]);
 
   const handleToggleStatus = async (userItem: User) => {
-    const updated = await services.teachers.toggleStatus(userItem.id);
-    setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
-    showToast(
-      `${updated.name} is now ${updated.status === 'active' ? 'Active' : 'Blocked'}.`,
-      updated.status === 'active' ? 'success' : 'info'
-    );
+    const isCurrentlyActive = userItem.status.toLowerCase() === 'active';
+    const nextStatus = isCurrentlyActive ? 'blocked' : 'active';
+    const nextStatusParam = isCurrentlyActive ? 'Blocked' : 'Active';
+
+    try {
+      await httpClient.patch(`/admin/teachers/${userItem.id}/status?status=${nextStatusParam}`);
+      const updated: User = { ...userItem, status: nextStatus };
+      setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+      showToast(
+        `${updated.name} is now ${nextStatusParam}.`,
+        nextStatus === 'active' ? 'success' : 'info'
+      );
+    } catch {
+      showToast(`Unable to update status for ${userItem.name}.`, 'error');
+    }
   };
 
   const handleAddEducator = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim() || !newEmail.trim()) return;
-    const created = await services.teachers.addUser({
-      name: newName.trim(),
-      email: newEmail.trim(),
-      role: newRole,
-      school: newSchool.trim() || 'Lincoln High School',
-      subject: newSubject.trim() || 'STEM Educator',
-    });
-    setUsers((prev) => [created, ...prev]);
-    setAddOpen(false);
-    setNewName('');
-    setNewEmail('');
-    setNewSchool('');
-    setNewSubject('');
-    showToast(`Added ${created.name} to directory.`);
+    try {
+      const { data } = await httpClient.post<User>('/auth/register', {
+        name: newName.trim(),
+        email: newEmail.trim().toLowerCase(),
+        password: 'password123',
+        school: newSchool.trim() || 'Osmania University, Hyderabad',
+        role: newRole,
+      });
+      const created: User = {
+        ...data,
+        role: (data.role?.toLowerCase() ?? newRole) as UserRole,
+        status: (data.status?.toLowerCase() ?? 'active') as User['status'],
+      };
+      setAddOpen(false);
+      setNewName('');
+      setNewEmail('');
+      setNewSchool('');
+      setNewSubject('');
+      await fetchTeachers();
+      showToast(`Added ${created.name} to directory.`);
+    } catch {
+      showToast('Unable to create account.', 'error');
+    }
   };
 
   if (loading) {
@@ -84,52 +122,56 @@ export const AdminTeachersPage: React.FC = () => {
   }
 
   return (
-    <AdminLayout
-      searchQuery={searchQuery}
-      onSearchChange={setSearchQuery}
-      searchPlaceholder="Search teachers or admins by name or school..."
-    >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-headline text-headline-lg text-light-on-surface">Teacher Directory</h1>
-          <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-            Manage enrolled teachers, verify educator accounts, and monitor Online, Offline &amp; Live
-            access.
-          </p>
+    <AdminLayout>
+      <div className="animate-fade-in-up">
+        <h1 className="font-headline text-headline-lg text-light-on-surface">Teacher Directory</h1>
+      </div>
+
+      <div className="animate-fade-in-up flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[260px]">
+          <div className="relative flex items-center flex-1 max-w-sm min-w-[220px]">
+            <Search className="h-4 w-4 text-light-outline absolute left-3.5 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search teachers or admins by name or school..."
+              className="w-full rounded-full border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-4 py-2 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                { id: 'all', label: `All (${users.length})` },
+                { id: 'teacher', label: `Teachers (${users.filter((u) => u.role === 'teacher').length})` },
+                { id: 'admin', label: `Admins (${users.filter((u) => u.role === 'admin').length})` },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setRoleFilter(tab.id)}
+                className={`rounded-full px-4 py-1.5 font-label text-label-md transition-colors ${
+                  roleFilter === tab.id
+                    ? 'bg-light-primary text-light-on-primary'
+                    : 'border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-light-primary'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { id: 'all', label: `All (${users.length})` },
-              { id: 'teacher', label: `Teachers (${users.filter((u) => u.role === 'teacher').length})` },
-              { id: 'student', label: `Students (${users.filter((u) => u.role === 'student').length})` },
-              { id: 'admin', label: `Admins (${users.filter((u) => u.role === 'admin').length})` },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setRoleFilter(tab.id)}
-              className={`rounded px-3.5 py-2 font-label text-label-lg transition-colors ${
-                roleFilter === tab.id
-                  ? 'bg-light-primary text-light-on-primary'
-                  : 'bg-light-surface-container-lowest text-light-on-surface-variant hover:text-light-on-surface'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-
-          <button
-            type="button"
-            onClick={() => setAddOpen(true)}
-            className="inline-flex items-center gap-2 rounded bg-light-primary px-4 py-2 font-label text-label-lg text-light-on-primary hover:bg-primary-800 ml-1"
-          >
-            <UserPlus className="h-4 w-4" />
-            <span>Add Educator</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setAddOpen(true)}
+          className="inline-flex items-center gap-2 rounded bg-light-primary px-4 py-2 font-label text-label-lg text-light-on-primary shadow-sm hover:bg-primary-800 transition-colors"
+        >
+          <UserPlus className="h-4 w-4" />
+          <span>Add Educator</span>
+        </button>
       </div>
 
       {filtered.length === 0 ? (
@@ -149,7 +191,7 @@ export const AdminTeachersPage: React.FC = () => {
                   Role
                 </th>
                 <th scope="col" className="px-5 py-3.5 font-label text-label-md text-light-on-surface-variant">
-                  Training Access
+                  Training Target
                 </th>
                 <th scope="col" className="px-5 py-3.5 font-label text-label-md text-light-on-surface-variant">
                   Status
@@ -263,28 +305,16 @@ export const AdminTeachersPage: React.FC = () => {
               className="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 font-body text-body-md"
             />
           </label>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-light-on-surface">School</span>
-              <input
-                type="text"
-                value={newSchool}
-                onChange={(e) => setNewSchool(e.target.value)}
-                placeholder="Oakridge High"
-                className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-sm"
-              />
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-light-on-surface">Subject / Title</span>
-              <input
-                type="text"
-                value={newSubject}
-                onChange={(e) => setNewSubject(e.target.value)}
-                placeholder="Biology Teacher"
-                className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-sm"
-              />
-            </label>
-          </div>
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-label-md text-light-on-surface">School</span>
+            <input
+              type="text"
+              value={newSchool}
+              onChange={(e) => setNewSchool(e.target.value)}
+              placeholder="Oakridge High"
+              className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-sm"
+            />
+          </label>
           <label className="flex flex-col gap-1.5">
             <span className="font-label text-label-md text-light-on-surface">Account Role</span>
             <select
@@ -293,7 +323,6 @@ export const AdminTeachersPage: React.FC = () => {
               className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-md"
             >
               <option value="teacher">Teacher (Educator)</option>
-              <option value="student">Student (Sanskrit / Degree)</option>
               <option value="admin">Admin</option>
             </select>
           </label>

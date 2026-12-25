@@ -1,13 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Award,
-  BookOpen,
   Download,
   Eye,
   GraduationCap,
-  UserCheck,
-  UserPlus,
-  Users,
+  Search,
 } from 'lucide-react';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadingState } from '../../components/ui/LoadingState';
@@ -17,6 +13,7 @@ import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { AdminLayout } from '../../layouts/AdminLayout';
 import { services } from '../../services';
+import { httpClient } from '../../services/api/httpClient';
 import { Course, Enrollment, User } from '../../types';
 import { downloadCsv } from '../../utils/format';
 
@@ -39,19 +36,31 @@ export const AdminStudentsPage: React.FC = () => {
   const [newSchool, setNewSchool] = useState('');
   const [newSubject, setNewSubject] = useState('');
 
+  const hasFetched = useRef(false);
+
   useEffect(() => {
-    Promise.all([services.teachers.getAll(), services.courses.getAll()]).then(
-      async ([allUsers, allCourses]) => {
-        const studentList = allUsers.filter((u) => u.role === 'student');
+    if (hasFetched.current) return;
+    hasFetched.current = true;
+    Promise.all([httpClient.get<User[]>('/admin/students'), services.courses.getAll()])
+      .then(async ([studentsRes, allCourses]) => {
+        const studentList = studentsRes.data.map((s) => ({
+          ...s,
+          role: (s.role?.toLowerCase() ?? 'student') as User['role'],
+          status: (s.status?.toLowerCase() ?? 'active') as User['status'],
+        }));
         const enrollmentEntries = await Promise.all(
           studentList.map(async (s) => [s.id, await services.enrollments.getByTeacher(s.id)] as const)
         );
         setStudents(studentList);
         setCourses(allCourses);
         setEnrollmentsByStudent(Object.fromEntries(enrollmentEntries));
+      })
+      .catch(() => {
+        showToast('Unable to load students from server.', 'error');
+      })
+      .finally(() => {
         setLoading(false);
-      }
-    );
+      });
   }, []);
 
   const filtered = useMemo(() => {
@@ -83,15 +92,24 @@ export const AdminStudentsPage: React.FC = () => {
   );
 
   const handleToggleStatus = async (student: User) => {
-    const updated = await services.teachers.toggleStatus(student.id);
-    setStudents((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
-    if (selectedStudent?.id === updated.id) {
-      setSelectedStudent(updated);
+    const isCurrentlyActive = student.status.toLowerCase() === 'active';
+    const nextStatus = isCurrentlyActive ? 'blocked' : 'active';
+    const nextStatusParam = isCurrentlyActive ? 'Blocked' : 'Active';
+
+    try {
+      await httpClient.patch(`/admin/students/${student.id}/status?status=${nextStatusParam}`);
+      const updated: User = { ...student, status: nextStatus };
+      setStudents((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+      if (selectedStudent?.id === updated.id) {
+        setSelectedStudent(updated);
+      }
+      showToast(
+        `${updated.name} is now ${nextStatusParam}.`,
+        nextStatus === 'active' ? 'success' : 'info'
+      );
+    } catch {
+      showToast(`Unable to update status for ${student.name}.`, 'error');
     }
-    showToast(
-      `${updated.name} is now ${updated.status === 'active' ? 'Active' : 'Blocked'}.`,
-      updated.status === 'active' ? 'success' : 'info'
-    );
   };
 
   const handleAddStudent = async (e: React.FormEvent) => {
@@ -140,110 +158,60 @@ export const AdminStudentsPage: React.FC = () => {
   }
 
   return (
-    <AdminLayout
-      searchQuery={searchQuery}
-      onSearchChange={setSearchQuery}
-      searchPlaceholder="Search students by name, email, college, or subject..."
-    >
-      {/* Header & Actions */}
-      <div className="animate-fade-in-up flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-headline text-headline-lg text-light-on-surface">Student Directory</h1>
-          <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-            Monitor university student accounts, subject enrollments, lesson progress, and access status.
-          </p>
+    <AdminLayout>
+      {/* Header */}
+      <div className="animate-fade-in-up">
+        <h1 className="font-headline text-headline-lg text-light-on-surface">Student Directory</h1>
+      </div>
+
+      {/* Search, Filter Tabs & Actions Toolbar */}
+      <div className="animate-fade-in-up flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[260px]">
+          <div className="relative flex items-center flex-1 max-w-sm min-w-[220px]">
+            <Search className="h-4 w-4 text-light-outline absolute left-3.5 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search students by name, email, or subject..."
+              className="w-full rounded-full border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-4 py-2 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                { id: 'all', label: `All Students (${students.length})` },
+                { id: 'active', label: `Active (${students.filter((s) => s.status === 'active').length})` },
+                { id: 'blocked', label: `Blocked (${students.filter((s) => s.status === 'blocked').length})` },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setStatusFilter(tab.id)}
+                className={`rounded-full px-4 py-1.5 font-label text-label-md transition-colors ${
+                  statusFilter === tab.id
+                    ? 'bg-light-primary text-light-on-primary'
+                    : 'border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-light-primary'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-2 rounded border border-light-outline-variant bg-light-surface-container-lowest px-4 py-2.5 font-label text-label-lg text-light-on-surface hover:border-light-primary transition-colors"
+            className="inline-flex items-center gap-2 rounded border border-light-outline-variant bg-light-surface-container-lowest px-4 py-2 font-label text-label-lg text-light-on-surface hover:border-light-primary transition-colors"
           >
             <Download className="h-4 w-4" />
             <span>Export CSV</span>
           </button>
-          <button
-            type="button"
-            onClick={() => setAddOpen(true)}
-            className="inline-flex items-center gap-2 rounded bg-light-primary px-4 py-2.5 font-label text-label-lg text-light-on-primary shadow-sm hover:bg-primary-800 transition-colors"
-          >
-            <UserPlus className="h-4 w-4" />
-            <span>Add Student</span>
-          </button>
         </div>
-      </div>
-
-      {/* KPI Summary Row */}
-      <div className="animate-fade-in-up animate-delay-100 grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="card-interactive rounded-md border border-light-surface-container bg-light-surface-container-lowest p-4 shadow-sm flex items-center gap-3">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded bg-light-primary-container text-light-primary shrink-0">
-            <Users className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="font-headline text-headline-md tabular-nums text-light-on-surface">
-              {students.length}
-            </p>
-            <p className="font-body text-body-sm text-light-on-surface-variant">Total Students</p>
-          </div>
-        </div>
-        <div className="card-interactive rounded-md border border-light-surface-container bg-light-surface-container-lowest p-4 shadow-sm flex items-center gap-3">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded bg-success-container text-success shrink-0">
-            <UserCheck className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="font-headline text-headline-md tabular-nums text-light-on-surface">
-              {students.filter((s) => s.status === 'active').length}
-            </p>
-            <p className="font-body text-body-sm text-light-on-surface-variant">Active Accounts</p>
-          </div>
-        </div>
-        <div className="card-interactive rounded-md border border-light-surface-container bg-light-surface-container-lowest p-4 shadow-sm flex items-center gap-3">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded bg-light-tertiary-container text-light-tertiary shrink-0">
-            <BookOpen className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="font-headline text-headline-md tabular-nums text-light-on-surface">
-              {totalEnrollments}
-            </p>
-            <p className="font-body text-body-sm text-light-on-surface-variant">Course Enrollments</p>
-          </div>
-        </div>
-        <div className="card-interactive rounded-md border border-light-surface-container bg-light-surface-container-lowest p-4 shadow-sm flex items-center gap-3">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded bg-light-secondary-container text-light-secondary shrink-0">
-            <Award className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="font-headline text-headline-md tabular-nums text-light-on-surface">
-              {totalCompleted}
-            </p>
-            <p className="font-body text-body-sm text-light-on-surface-variant">Certificates Earned</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Status Filter Tabs */}
-      <div className="flex flex-wrap items-center gap-2">
-        {(
-          [
-            { id: 'all', label: `All Students (${students.length})` },
-            { id: 'active', label: `Active (${students.filter((s) => s.status === 'active').length})` },
-            { id: 'blocked', label: `Blocked (${students.filter((s) => s.status === 'blocked').length})` },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setStatusFilter(tab.id)}
-            className={`rounded-full px-4 py-1.5 font-label text-label-md transition-colors ${
-              statusFilter === tab.id
-                ? 'bg-light-primary text-light-on-primary'
-                : 'border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-light-primary'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
       </div>
 
       {/* Directory List */}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Edit3, Plus, Trash2 } from 'lucide-react';
 import { CategoryIcon } from '../../components/ui/CategoryIcon';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
@@ -8,6 +8,7 @@ import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { AdminLayout } from '../../layouts/AdminLayout';
 import { services } from '../../services';
+import { httpClient } from '../../services/api/httpClient';
 import { Category } from '../../types';
 
 export const AdminCategoriesPage: React.FC = () => {
@@ -26,11 +27,22 @@ export const AdminCategoriesPage: React.FC = () => {
   const [colorVariant, setColorVariant] = useState<'primary' | 'secondary' | 'tertiary'>('primary');
   const [videoCount, setVideoCount] = useState(12);
 
+  const hasFetched = useRef(false);
+
   useEffect(() => {
-    services.categories.getAll().then((list) => {
-      setCategories(list);
-      setLoading(false);
-    });
+    if (hasFetched.current) return;
+    hasFetched.current = true;
+    httpClient
+      .get<Category[]>('/categories')
+      .then((res) => {
+        setCategories(res.data);
+      })
+      .catch(() => {
+        showToast('Unable to load categories from server.', 'error');
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
   const openNew = () => {
