@@ -31,7 +31,7 @@ export const TeacherLandingPage: React.FC = () => {
   });
 
   return (
-    <PublicLayout searchQuery={searchQuery} onSearchChange={setSearchQuery}>
+    <PublicLayout searchQuery={searchQuery} onSearchChange={setSearchQuery} portalMode="teacher">
       {/* Teacher Faculty Hero */}
       <section className="border-b border-light-surface-container bg-light-surface-container-lowest py-10 sm:py-14">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 sm:px-6 lg:grid-cols-12">
@@ -79,12 +79,6 @@ export const TeacherLandingPage: React.FC = () => {
                 className="inline-flex items-center gap-2 rounded border border-light-outline-variant bg-light-surface px-5 py-3 font-label text-label-lg text-light-on-surface hover:border-light-primary transition-colors"
               >
                 <span>Register as Teacher</span>
-              </Link>
-              <Link
-                to="/for-students"
-                className="font-label text-label-md text-light-on-surface-variant hover:text-light-primary px-2 py-2"
-              >
-                Looking for Student Sanskrit Portal? →
               </Link>
             </div>
           </div>

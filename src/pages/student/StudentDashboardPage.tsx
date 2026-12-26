@@ -64,7 +64,7 @@ export const StudentDashboardPage: React.FC = () => {
   return (
     <StudentLayout>
       {/* Student Welcome Banner */}
-      <section className="animate-fade-in-up rounded-lg border border-light-surface-container bg-light-surface-container-lowest p-6 sm:p-8 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <section className="animate-fade-in-up rounded-lg border border-light-surface-container bg-gradient-to-r from-light-surface-container-lowest via-light-surface-container-lowest to-[#F0FDFA] p-6 sm:p-8 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="flex flex-col gap-3 max-w-2xl">
           <span className="inline-flex w-fit items-center gap-2 rounded-full bg-light-tertiary-container px-3 py-1 font-label text-label-md text-light-on-tertiary-container">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
@@ -241,7 +241,7 @@ export const StudentDashboardPage: React.FC = () => {
             return (
               <article
                 key={course.id}
-                className="rounded-md border border-light-surface-container bg-light-surface-container-lowest overflow-hidden shadow-sm flex flex-col justify-between"
+                className="card-interactive rounded-md border border-light-surface-container bg-light-surface-container-lowest overflow-hidden shadow-sm flex flex-col justify-between"
               >
                 <div>
                   <SafeImage

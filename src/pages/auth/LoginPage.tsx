@@ -20,6 +20,8 @@ export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState(
     initialRole === 'admin'
       ? 'emrc.admin@osmania.ac.in'
+      : initialRole === 'teacher_admin'
+      ? 'teacher.admin@emrc.osmania.ac.in'
       : initialRole === 'student'
       ? 'arjun.sharma@osmania.ac.in'
       : 'kavitha.rao@osmania.ac.in'
@@ -42,6 +44,8 @@ export const LoginPage: React.FC = () => {
       const defaultDest =
         logged.role === 'admin'
           ? '/admin/dashboard'
+          : logged.role === 'teacher_admin'
+          ? '/teacher-admin/qa'
           : logged.role === 'student'
           ? '/student/dashboard'
           : '/teacher/dashboard';
@@ -60,11 +64,13 @@ export const LoginPage: React.FC = () => {
     try {
       const logged = await loginWithDemoRole(role);
       showToast(
-        `Signed in as ${logged.name} (${role === 'admin' ? 'Admin' : role === 'student' ? 'Student' : 'Teacher'})`
+        `Signed in as ${logged.name} (${role === 'admin' ? 'Admin' : role === 'teacher_admin' ? 'Teacher Admin' : role === 'student' ? 'Student' : 'Teacher'})`
       );
       const defaultDest =
         role === 'admin'
           ? '/admin/dashboard'
+          : role === 'teacher_admin'
+          ? '/teacher-admin/qa'
           : role === 'student'
           ? '/student/dashboard'
           : '/teacher/dashboard';
@@ -82,8 +88,8 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-light-surface flex flex-col justify-center py-12 px-4 sm:px-6">
-      <div className="mx-auto w-full max-w-md flex flex-col gap-6">
+    <div className="min-h-screen bg-gradient-to-br from-primary-50/70 via-light-surface to-light-tertiary-container/30 flex flex-col justify-center py-12 px-4 sm:px-6">
+      <div className="animate-fade-in-up mx-auto w-full max-w-md flex flex-col gap-6">
         <div className="text-center flex flex-col items-center gap-3">
           <Link to="/" className="inline-flex items-center gap-2.5">
             <span className="inline-flex h-10 w-10 items-center justify-center rounded bg-light-primary text-light-on-primary shadow-sm">
@@ -160,7 +166,7 @@ export const LoginPage: React.FC = () => {
             <p className="font-label text-label-md text-light-on-surface-variant text-center">
               Quick Demo Access (Phase 1)
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => handleDemoLogin('teacher')}
@@ -197,6 +203,19 @@ export const LoginPage: React.FC = () => {
                 </span>
                 <span className="font-body text-body-sm text-light-on-surface-variant">
                   Dr. J. Upendar
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleDemoLogin('teacher_admin')}
+                className="flex flex-col items-start gap-1 rounded-md border border-light-outline-variant bg-light-surface p-3 text-left hover:border-light-primary hover:bg-light-primary-container/30 transition-colors"
+              >
+                <span className="inline-flex items-center gap-1.5 font-label text-label-md text-light-primary">
+                  <ShieldCheck className="h-4 w-4" /> Teacher Admin (Q&A)
+                </span>
+                <span className="font-body text-body-sm text-light-on-surface-variant">
+                  Prof. Patrick Anthony
                 </span>
               </button>
             </div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { AdminAnnouncementsPage } from '../pages/admin/AdminAnnouncementsPage';
 import { AdminCategoriesPage } from '../pages/admin/AdminCategoriesPage';
 import { AdminCoursesPage } from '../pages/admin/AdminCoursesPage';
 import { AdminCourseWizardPage } from '../pages/admin/AdminCourseWizardPage';
@@ -8,12 +9,14 @@ import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
 import { AdminLiveSessionsPage } from '../pages/admin/AdminLiveSessionsPage';
 import { AdminPaymentsPage } from '../pages/admin/AdminPaymentsPage';
 import { AdminReportsPage } from '../pages/admin/AdminReportsPage';
+import { AdminRolesPage } from '../pages/admin/AdminRolesPage';
 import { AdminStudentsPage } from '../pages/admin/AdminStudentsPage';
 import { AdminTeachersPage } from '../pages/admin/AdminTeachersPage';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { RegisterPage } from '../pages/auth/RegisterPage';
 import { CourseDetailsPage } from '../pages/public/CourseDetailsPage';
 import { LandingPage } from '../pages/public/LandingPage';
+import { NotFoundPage } from '../pages/public/NotFoundPage';
 import { StudentLandingPage } from '../pages/public/StudentLandingPage';
 import { TeacherLandingPage } from '../pages/public/TeacherLandingPage';
 import { StudentDashboardPage } from '../pages/student/StudentDashboardPage';
@@ -25,6 +28,7 @@ import { OfflineLearningPage } from '../pages/teacher/OfflineLearningPage';
 import { TeacherCatalogPage } from '../pages/teacher/TeacherCatalogPage';
 import { TeacherDashboardPage } from '../pages/teacher/TeacherDashboardPage';
 import { TeacherProfilePage } from '../pages/teacher/TeacherProfilePage';
+import { TeacherAdminQaPage } from '../pages/teacherAdmin/TeacherAdminQaPage';
 import { UserRole } from '../types';
 
 const ProtectedRoute: React.FC<{ allowedRole: UserRole; children: React.ReactNode }> = ({
@@ -49,6 +53,8 @@ const ProtectedRoute: React.FC<{ allowedRole: UserRole; children: React.ReactNod
         to={
           user.role === 'admin'
             ? '/admin/dashboard'
+            : user.role === 'teacher_admin'
+            ? '/teacher-admin/qa'
             : user.role === 'student'
             ? '/student/dashboard'
             : '/teacher/dashboard'
@@ -144,7 +150,7 @@ export const AppRoutes: React.FC = () => {
       />
 
       {/* Student Portal (Role: student) */}
-      <Route path="/student" element={<Navigate to="/student/dashboard" replace />} />
+      <Route path="/student" element={<StudentLandingPage />} />
       <Route
         path="/student/dashboard"
         element={
@@ -295,9 +301,43 @@ export const AppRoutes: React.FC = () => {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/admin/announcements"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <AdminAnnouncementsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/qa"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <TeacherAdminQaPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/roles"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <AdminRolesPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Teacher Admin Q&A Portal (Role: teacher_admin) */}
+      <Route
+        path="/teacher-admin/qa"
+        element={
+          <ProtectedRoute allowedRole="teacher_admin">
+            <TeacherAdminQaPage />
+          </ProtectedRoute>
+        }
+      />
 
       {/* Fallback */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 };

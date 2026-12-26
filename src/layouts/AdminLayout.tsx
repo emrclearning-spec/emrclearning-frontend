@@ -7,9 +7,12 @@ import {
   ExternalLink,
   FolderTree,
   GraduationCap,
+  KeyRound,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
+  MessageSquare,
   PlusSquare,
   Search,
   ShieldCheck,
@@ -157,6 +160,18 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
         <NavLink to="/admin/reports" className={navLinkClass} onClick={() => setMobileOpen(false)}>
           <BarChart3 className="h-4 w-4" aria-hidden="true" />
           <span>Reports & Analytics</span>
+        </NavLink>
+        <NavLink to="/admin/announcements" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+          <Megaphone className="h-4 w-4" aria-hidden="true" />
+          <span>Announcements</span>
+        </NavLink>
+        <NavLink to="/admin/qa" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+          <MessageSquare className="h-4 w-4" aria-hidden="true" />
+          <span>Video Q&amp;A Desk</span>
+        </NavLink>
+        <NavLink to="/admin/roles" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+          <KeyRound className="h-4 w-4" aria-hidden="true" />
+          <span>Roles &amp; Access</span>
         </NavLink>
 
         <div className="mt-auto pt-4 border-t border-light-surface-container-low flex flex-col gap-1">

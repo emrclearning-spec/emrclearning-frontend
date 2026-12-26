@@ -48,28 +48,37 @@ export const AdminDashboardPage: React.FC = () => {
 
   return (
     <AdminLayout>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="animate-fade-in-up flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-headline text-headline-lg text-light-on-surface">
             Training Platform Overview
           </h1>
           <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-            Upload teacher-training videos, set Online, Offline &amp; Live pricing, and track teacher
-            enrollments.
+            Upload courses, manage Teachers &amp; Students, configure pricing, and monitor
+            course-wise analytics.
           </p>
         </div>
-        <Link
-          to="/admin/courses"
-          className="inline-flex items-center gap-2 rounded bg-light-primary px-5 py-2.5 font-label text-label-lg text-light-on-primary shadow-sm hover:bg-primary-800 transition-colors w-fit"
-        >
-          <UploadCloud className="h-4 w-4" />
-          <span>Upload Training Video</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/admin/students"
+            className="inline-flex items-center gap-2 rounded border border-light-outline-variant bg-light-surface-container-lowest px-4 py-2.5 font-label text-label-lg text-light-on-surface hover:border-light-primary transition-colors"
+          >
+            <Users className="h-4 w-4" />
+            <span>Student Directory</span>
+          </Link>
+          <Link
+            to="/admin/courses"
+            className="inline-flex items-center gap-2 rounded bg-light-primary px-5 py-2.5 font-label text-label-lg text-light-on-primary shadow-sm hover:bg-primary-800 transition-colors w-fit"
+          >
+            <UploadCloud className="h-4 w-4" />
+            <span>Upload Training Video</span>
+          </Link>
+        </div>
       </div>
 
       {/* 4 Top KPIs */}
-      <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <article className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-5 shadow-sm">
+      <section className="animate-fade-in-up animate-delay-100 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <article className="card-interactive rounded-md border border-light-surface-container bg-light-surface-container-lowest p-5 shadow-sm">
           <div className="flex items-center justify-between mb-2">
             <span className="font-label text-label-lg text-light-on-surface-variant">
               Enrolled Teachers

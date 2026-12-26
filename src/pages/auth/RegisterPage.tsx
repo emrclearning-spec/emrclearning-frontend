@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, Building2, GraduationCap, Lock, Mail, User as UserIcon } from 'lucide-react';
+import { ArrowRight, Building2, GraduationCap, KeyRound, Lock, Mail, ShieldCheck, User as UserIcon } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -20,12 +20,15 @@ export const RegisterPage: React.FC = () => {
   const [school, setSchool] = useState('');
   const [subject, setSubject] = useState('');
   const [password, setPassword] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [devOtpHint, setDevOtpHint] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSendOtp = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setError('');
     setSuccess('');
 
@@ -33,13 +36,38 @@ export const RegisterPage: React.FC = () => {
       setError('Full name, email, and password are required.');
       return;
     }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters for strong encryption.');
       return;
     }
 
     setLoading(true);
     try {
+      const res = await apiAuthService.sendRegistrationOtp(email, name);
+      setOtpSent(true);
+      setDevOtpHint(res.devPreviewOtp || '');
+      setSuccess(`Verification OTP generated for ${email.trim().toLowerCase()}.`);
+      showToast('Verification OTP sent to your email.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to send OTP.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyAndRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+
+    if (!otpCode.trim() || otpCode.trim().length < 6) {
+      setError('Please enter the 6-digit verification OTP sent to your email.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await apiAuthService.verifyRegistrationOtp(email, otpCode);
       await apiAuthService.register({
         name,
         email,
@@ -47,20 +75,21 @@ export const RegisterPage: React.FC = () => {
         school: school || 'Osmania University, Hyderabad',
         subject: subject || (role === 'student' ? 'B.A. Sanskrit' : 'Classroom Teacher'),
         role,
+        otpCode: otpCode.trim(),
       });
-      setSuccess('Details saved successfully');
-      showToast('Details saved successfully');
+      setSuccess('Email verified & account created securely.');
+      showToast('Account verified & created successfully!');
       navigate(`/login?role=${role}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to register.');
+      setError(err instanceof Error ? err.message : 'Unable to verify OTP or register.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-light-surface flex flex-col justify-center py-12 px-4 sm:px-6">
-      <div className="mx-auto w-full max-w-md flex flex-col gap-6">
+    <div className="min-h-screen bg-gradient-to-br from-primary-50/70 via-light-surface to-light-tertiary-container/30 flex flex-col justify-center py-12 px-4 sm:px-6">
+      <div className="animate-fade-in-up mx-auto w-full max-w-md flex flex-col gap-6">
         <div className="text-center flex flex-col items-center gap-3">
           <Link to="/" className="inline-flex items-center gap-2.5">
             <span className="inline-flex h-10 w-10 items-center justify-center rounded bg-light-primary text-light-on-primary shadow-sm">
@@ -105,7 +134,7 @@ export const RegisterPage: React.FC = () => {
               Student (Sanskrit)
             </button>
           </div>
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <form onSubmit={otpSent ? handleVerifyAndRegister : handleSendOtp} className="flex flex-col gap-4">
             {error && (
               <div className="rounded border border-light-error bg-light-error-container px-4 py-3 font-body text-body-sm text-light-on-error-container">
                 {error}
@@ -193,6 +222,61 @@ export const RegisterPage: React.FC = () => {
               </div>
             </label>
 
+            {otpSent && (
+              <div className="rounded-md border border-light-primary/40 bg-primary-50/50 p-4 flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-label text-label-md text-light-primary">
+                    <ShieldCheck className="h-4 w-4" /> Enter 6-Digit Verification OTP
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpSent(false);
+                      setOtpCode('');
+                      setDevOtpHint('');
+                    }}
+                    className="font-label text-label-sm text-light-outline hover:text-light-primary"
+                  >
+                    Edit Details
+                  </button>
+                </div>
+                <div className="relative flex items-center">
+                  <KeyRound className="h-4 w-4 text-light-outline absolute left-3.5 pointer-events-none" />
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                    placeholder="Enter 6-digit OTP"
+                    className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-4 py-2.5 font-mono text-mono-md tracking-widest text-light-on-surface focus:border-light-primary focus:outline-none"
+                  />
+                </div>
+                {devOtpHint && (
+                  <div className="flex items-center justify-between gap-2 rounded bg-white px-3 py-2 border border-light-primary/30">
+                    <p className="font-mono text-[12px] text-light-primary">
+                      Instant Verification Code: <strong>{devOtpHint}</strong>
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setOtpCode(devOtpHint)}
+                      className="rounded bg-light-primary-container px-2.5 py-1 font-label text-label-sm text-light-on-primary-container hover:bg-primary-200"
+                    >
+                      Auto-fill
+                    </button>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => handleSendOtp()}
+                  className="self-end font-label text-label-sm text-light-primary hover:underline"
+                >
+                  Resend OTP
+                </button>
+              </div>
+            )}
+
             <button
               type="submit"
               disabled={loading}
@@ -200,10 +284,12 @@ export const RegisterPage: React.FC = () => {
             >
               <span>
                 {loading
-                  ? 'Creating Account...'
-                  : role === 'student'
-                    ? 'Register as Student'
-                    : 'Register as Teacher'}
+                  ? otpSent
+                    ? 'Verifying & Creating Account...'
+                    : 'Sending Verification OTP...'
+                  : otpSent
+                    ? 'Verify OTP & Create Account'
+                    : 'Send Verification OTP'}
               </span>
               <ArrowRight className="h-4 w-4" />
             </button>

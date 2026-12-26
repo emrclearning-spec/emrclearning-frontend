@@ -1,4 +1,4 @@
-export type UserRole = 'teacher' | 'student' | 'admin';
+export type UserRole = 'teacher' | 'student' | 'admin' | 'teacher_admin';
 
 export type CourseAudienceRole = 'teacher' | 'student' | 'both';
 
@@ -109,6 +109,7 @@ export interface Course {
   pdHours: number;
   status: CourseStatus;
   targetAudienceRole?: CourseAudienceRole;
+  qaAdminGroup?: string[];
   tags: ('featured' | 'popular' | 'trending')[];
   badgeLabel: string;
   badgeTone: 'primary' | 'secondary' | 'success';
@@ -166,7 +167,13 @@ export interface LiveSession {
   seatPrice: number;
   meetingRoomCode: string;
   youtubeVideoId?: string;
-  streamPlatform?: 'OU Live Room' | 'YouTube Live' | 'Zoom / Google Meet';
+  streamPlatform?:
+    | 'Zoom'
+    | 'Microsoft Teams'
+    | 'Google Meet'
+    | 'OU Live Room'
+    | 'YouTube Live'
+    | 'Zoom / Google Meet';
   meetingUrl?: string;
   status: 'upcoming' | 'live' | 'completed';
 }

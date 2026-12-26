@@ -13,8 +13,12 @@ import { LiveSession } from '../../types';
 import { formatCurrency } from '../../utils/format';
 
 export const LiveSessionsPage: React.FC = () => {
-  useDocumentTitle('Live Workshops — EMRC Learning Hub Teacher');
   const { user } = useAuth();
+  useDocumentTitle(
+    user?.role === 'student'
+      ? 'Live Classes — EMRC Learning Hub Student'
+      : 'Live Workshops — EMRC Learning Hub Teacher'
+  );
   const { showToast } = useToast();
   const [searchParams] = useSearchParams();
 
@@ -66,7 +70,9 @@ export const LiveSessionsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="font-headline text-headline-lg text-light-on-surface">
-            Live Training Workshops
+            {user.role === 'student'
+              ? 'Live Classes & Subject Workshops'
+              : 'Live Training Workshops'}
           </h1>
           <p className="font-body text-body-md text-light-on-surface-variant mt-1">
             Join interactive live cohorts and Q&amp;A clinics led by Admin Master Trainers.
@@ -157,6 +163,21 @@ export const LiveSessionsPage: React.FC = () => {
                   <span className="inline-flex items-center gap-1.5">
                     <Users className="h-4 w-4 text-light-primary" />
                     {session.bookedTeacherIds.length + 28}/{session.capacity} seats
+                  </span>
+                  <span className="col-span-2 inline-flex items-center justify-between gap-2 pt-1">
+                    <span className="rounded-full bg-light-primary-container/60 px-2.5 py-0.5 font-label text-label-sm text-light-primary">
+                      Platform: {session.streamPlatform || 'Zoom'}
+                    </span>
+                    {session.meetingUrl && (
+                      <a
+                        href={session.meetingUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-label text-label-sm text-light-primary hover:underline"
+                      >
+                        Direct {session.streamPlatform || 'Meeting'} Link →
+                      </a>
+                    )}
                   </span>
                 </div>
               </div>

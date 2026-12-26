@@ -84,6 +84,7 @@ export const AdminCourseWizardPage: React.FC = () => {
   const [language, setLanguage] = useState('English');
   const [difficulty, setDifficulty] = useState<Course['difficulty']>('Intermediate');
   const [targetAudienceRole, setTargetAudienceRole] = useState<CourseAudienceRole>('teacher');
+  const [qaAdminGroup, setQaAdminGroup] = useState<string[]>(['Prof. Patrick Anthony']);
   const [trainerName, setTrainerName] = useState('Prof. Patrick Anthony');
   const [trainerTitle, setTrainerTitle] = useState('EMRC Production & Faculty Lead');
   const [trainerBio, setTrainerBio] = useState(
@@ -206,6 +207,9 @@ export const AdminCourseWizardPage: React.FC = () => {
         setLanguage(existing.language);
         setDifficulty(existing.difficulty);
         setTargetAudienceRole(existing.targetAudienceRole || 'teacher');
+        setQaAdminGroup(
+          existing.qaAdminGroup?.length ? existing.qaAdminGroup : [existing.trainerName]
+        );
         setTrainerName(existing.trainerName);
         setTrainerTitle(existing.trainerTitle);
         setTrainerBio(existing.trainerBio);
@@ -570,6 +574,7 @@ export const AdminCourseWizardPage: React.FC = () => {
         pdHours: Number(pdHours) || 4,
         status,
         targetAudienceRole,
+        qaAdminGroup,
         tags,
         badgeLabel:
           status === 'draft'
@@ -948,6 +953,48 @@ export const AdminCourseWizardPage: React.FC = () => {
                     className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
                   />
                 </label>
+              </div>
+
+              {/* Teacher Admin Q&A Group Assignment */}
+              <div className="rounded-md border border-light-surface-container bg-light-surface p-4 flex flex-col gap-2.5">
+                <div>
+                  <span className="font-label text-label-lg text-light-on-surface">
+                    Teacher Admin Q&amp;A Group (Video Mentors)
+                  </span>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">
+                    Assign Teacher Admins who can answer learner Q&amp;A questions on this course&apos;s videos.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    'Prof. Patrick Anthony',
+                    'Dr. S. Padmavathi',
+                    'Dr. Kavitha Rao',
+                    'Dr. Farhana Begum',
+                  ].map((mentor) => {
+                    const selected = qaAdminGroup.includes(mentor);
+                    return (
+                      <button
+                        key={mentor}
+                        type="button"
+                        onClick={() =>
+                          setQaAdminGroup((prev) =>
+                            prev.includes(mentor)
+                              ? prev.filter((m) => m !== mentor)
+                              : [...prev, mentor]
+                          )
+                        }
+                        className={`rounded-full px-3.5 py-1.5 font-label text-label-md transition-colors ${
+                          selected
+                            ? 'bg-light-primary text-light-on-primary'
+                            : 'border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-light-primary'
+                        }`}
+                      >
+                        {selected ? `✓ ${mentor}` : `+ ${mentor}`}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">

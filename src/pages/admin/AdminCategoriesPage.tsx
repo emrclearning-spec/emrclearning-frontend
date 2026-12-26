@@ -37,8 +37,9 @@ export const AdminCategoriesPage: React.FC = () => {
       .then((res) => {
         setCategories(res.data);
       })
-      .catch(() => {
-        showToast('Unable to load categories from server.', 'error');
+      .catch(async () => {
+        const localCats = await services.categories.getAll();
+        setCategories(localCats);
       })
       .finally(() => {
         setLoading(false);

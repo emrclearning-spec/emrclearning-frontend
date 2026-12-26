@@ -31,7 +31,8 @@ export const AdminLiveSessionsPage: React.FC = () => {
   const [capacity, setCapacity] = useState(40);
   const [seatPrice, setSeatPrice] = useState(3999);
   const [status, setStatus] = useState<LiveSession['status']>('upcoming');
-  const [streamPlatform, setStreamPlatform] = useState<NonNullable<LiveSession['streamPlatform']>>('OU Live Room');
+  const [streamPlatform, setStreamPlatform] = useState<NonNullable<LiveSession['streamPlatform']>>('Zoom');
+  const [meetingUrl, setMeetingUrl] = useState('https://zoom.us/j/9841208800');
   const [youtubeStreamInput, setYoutubeStreamInput] = useState('0gWXWQepgK8');
 
   useEffect(() => {
@@ -58,6 +59,7 @@ export const AdminLiveSessionsPage: React.FC = () => {
       capacity: Number(capacity),
       seatPrice: Number(seatPrice),
       streamPlatform,
+      meetingUrl: meetingUrl.trim() || undefined,
       youtubeVideoId: extractYoutubeId(youtubeStreamInput) || '0gWXWQepgK8',
       status,
     });
@@ -303,14 +305,23 @@ export const AdminLiveSessionsPage: React.FC = () => {
               <span className="font-label text-label-md text-light-on-surface">Stream Platform</span>
               <select
                 value={streamPlatform}
-                onChange={(e) =>
-                  setStreamPlatform(e.target.value as NonNullable<LiveSession['streamPlatform']>)
-                }
+                onChange={(e) => {
+                  const next = e.target.value as NonNullable<LiveSession['streamPlatform']>;
+                  setStreamPlatform(next);
+                  if (next === 'Zoom') setMeetingUrl('https://zoom.us/j/9841208800');
+                  else if (next === 'Microsoft Teams')
+                    setMeetingUrl('https://teams.microsoft.com/l/meetup-join/ou-emrc-live');
+                  else if (next === 'Google Meet')
+                    setMeetingUrl('https://meet.google.com/ou-emrc-meet');
+                  else setMeetingUrl('');
+                }}
                 className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-md"
               >
+                <option value="Zoom">Zoom</option>
+                <option value="Microsoft Teams">Microsoft Teams</option>
+                <option value="Google Meet">Google Meet</option>
                 <option value="OU Live Room">OU Live Room</option>
                 <option value="YouTube Live">YouTube Live</option>
-                <option value="Zoom / Google Meet">Zoom / Google Meet</option>
               </select>
             </label>
             <label className="flex flex-col gap-1.5">
@@ -325,6 +336,19 @@ export const AdminLiveSessionsPage: React.FC = () => {
               </select>
             </label>
           </div>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-label-md text-light-on-surface">
+              Meeting Join Link (Zoom / Teams / Google Meet)
+            </span>
+            <input
+              type="url"
+              value={meetingUrl}
+              onChange={(e) => setMeetingUrl(e.target.value)}
+              placeholder="https://zoom.us/j/... or https://teams.microsoft.com/... or https://meet.google.com/..."
+              className="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2 font-mono text-mono-md"
+            />
+          </label>
 
           <label className="flex flex-col gap-1.5">
             <span className="font-label text-label-md text-light-on-surface">

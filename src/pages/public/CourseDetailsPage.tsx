@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { EMRC_CHANNEL_URL } from '../../assets/images';
+import { CourseReviewsSection } from '../../components/course/CourseReviewsSection';
 import { LoadingState } from '../../components/ui/LoadingState';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { useAuth } from '../../context/AuthContext';
@@ -46,7 +47,22 @@ export const CourseDetailsPage: React.FC = () => {
   const [openModuleIds, setOpenModuleIds] = useState<Record<string, boolean>>({});
   const [addedToCart, setAddedToCart] = useState(false);
 
-  useDocumentTitle(course ? `${course.title} — EMRC Learning Hub` : 'Training Details — EMRC Learning Hub');
+  useDocumentTitle(
+    course ? `${course.title} — EMRC Learning Hub` : 'Course Details — EMRC Learning Hub',
+    course
+      ? {
+          description: course.subtitle || course.description,
+          noIndex: false,
+          courseSchema: {
+            name: course.title,
+            description: course.description,
+            providerName: 'EMRC, Osmania University, Hyderabad',
+            rating: course.rating,
+            reviewCount: course.reviewCount,
+          },
+        }
+      : undefined
+  );
 
   useEffect(() => {
     setLoading(true);
@@ -440,6 +456,12 @@ export const CourseDetailsPage: React.FC = () => {
               </div>
               <p className="font-body text-body-sm text-light-on-surface-variant">{course.trainerBio}</p>
             </div>
+
+            <CourseReviewsSection
+              courseId={course.id}
+              baseRating={course.rating}
+              baseReviewCount={course.reviewCount}
+            />
           </section>
         </div>
 

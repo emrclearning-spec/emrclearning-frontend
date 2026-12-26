@@ -15,7 +15,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { LiveSession } from '../../types';
-import { extractYoutubeId } from '../../utils/format';
+import { extractYoutubeId, sanitizeHttpUrl } from '../../utils/format';
 import { Modal } from '../ui/Modal';
 
 interface LiveMessage {
@@ -75,6 +75,15 @@ export const LiveSessionRoomModal: React.FC<LiveSessionRoomModalProps> = ({
 
   const isLive = session.status === 'live';
   const streamVideoId = extractYoutubeId(session.youtubeVideoId || '') || '0gWXWQepgK8';
+  const externalMeetingUrl =
+    sanitizeHttpUrl(session.meetingUrl) ||
+    (session.streamPlatform === 'Zoom'
+      ? `https://zoom.us/j/${session.meetingRoomCode.replace(/\D/g, '') || '9841208042'}`
+      : session.streamPlatform === 'Microsoft Teams'
+      ? `https://teams.microsoft.com/l/meetup-join/${session.meetingRoomCode.toLowerCase()}`
+      : session.streamPlatform === 'Google Meet'
+      ? `https://meet.google.com/ou-${session.meetingRoomCode.toLowerCase()}`
+      : '');
 
   const handleCopyInvite = () => {
     const shareText = `EMRC Learning Hub Live Session: ${session.title} | Room: ${session.meetingRoomCode}`;
@@ -197,13 +206,17 @@ export const LiveSessionRoomModal: React.FC<LiveSessionRoomModalProps> = ({
               </button>
 
               <a
-                href={session.meetingUrl || `https://www.youtube.com/watch?v=${streamVideoId}`}
+                href={externalMeetingUrl || `https://www.youtube.com/watch?v=${streamVideoId}`}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 font-label text-label-md text-light-primary hover:border-light-primary"
               >
                 <ExternalLink className="h-4 w-4" />
-                <span>External Stream</span>
+                <span>
+                  {externalMeetingUrl
+                    ? `Open in ${session.streamPlatform || 'Meeting'}`
+                    : 'External Stream'}
+                </span>
               </a>
             </div>
 

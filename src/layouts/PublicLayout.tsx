@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { GraduationCap, Menu, Search, ShoppingCart, X } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { EMRC_CHANNEL_URL } from '../assets/images';
 import { CartDrawerModal } from '../components/modals/CartDrawerModal';
 import { useAuth } from '../context/AuthContext';
@@ -11,6 +11,7 @@ interface PublicLayoutProps {
   searchQuery?: string;
   onSearchChange?: (q: string) => void;
   showSearch?: boolean;
+  portalMode?: 'all' | 'teacher' | 'student';
 }
 
 export const PublicLayout: React.FC<PublicLayoutProps> = ({
@@ -18,11 +19,19 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
   searchQuery = '',
   onSearchChange,
   showSearch = true,
+  portalMode,
 }) => {
   const { items, setIsCartOpen } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const resolvedMode: 'all' | 'teacher' | 'student' =
+    portalMode ||
+    (location.pathname.startsWith('/student') || location.pathname.startsWith('/for-students')
+      ? 'student'
+      : 'teacher');
 
   const handleNavSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (onSearchChange) {
@@ -56,7 +65,10 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
             >
               {mobileMenuOpen ? <X className="h-4 w-4 sm:h-5 sm:w-5" /> : <Menu className="h-4 w-4 sm:h-5 sm:w-5" />}
             </button>
-            <Link to="/" className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <Link
+              to={resolvedMode === 'student' ? '/student' : '/'}
+              className="flex items-center gap-1.5 sm:gap-2.5 shrink-0"
+            >
               <span className="inline-flex h-7 w-7 sm:h-9 sm:w-9 items-center justify-center rounded bg-light-primary text-light-on-primary shrink-0">
                 <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
               </span>
@@ -65,32 +77,40 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
               </span>
             </Link>
             <nav className="hidden md:flex items-center gap-5" aria-label="Main navigation">
-              <Link
-                to="/for-teachers"
-                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap"
-              >
-                For Teachers
-              </Link>
-              <Link
-                to="/for-students"
-                className="font-label text-label-lg text-light-primary hover:underline transition-colors whitespace-nowrap"
-              >
-                For Students
-              </Link>
-              <button
-                type="button"
-                onClick={() => scrollToSection('categories')}
-                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap"
-              >
-                Tracks
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection('live-sessions')}
-                className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap"
-              >
-                Live Sessions
-              </button>
+              {resolvedMode === 'student' && (
+                <Link
+                  to="/student"
+                  className="font-label text-label-lg text-light-primary transition-colors whitespace-nowrap"
+                >
+                  Student Home
+                </Link>
+              )}
+              {resolvedMode !== 'student' && (
+                <Link
+                  to="/"
+                  className="font-label text-label-lg text-light-primary transition-colors whitespace-nowrap"
+                >
+                  Teacher Home
+                </Link>
+              )}
+              {resolvedMode !== 'student' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('categories')}
+                    className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap"
+                  >
+                    Tracks
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('live-sessions')}
+                    className="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap"
+                  >
+                    Live Sessions
+                  </button>
+                </>
+              )}
             </nav>
           </div>
 
@@ -104,7 +124,11 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
                   type="search"
                   value={searchQuery}
                   onChange={handleNavSearch}
-                  placeholder="Search teacher trainings, pedagogy, or EdTech..."
+                  placeholder={
+                    resolvedMode === 'student'
+                      ? 'Search subjects, Sanskrit, or degree videos...'
+                      : 'Search teacher trainings, pedagogy, or EdTech...'
+                  }
                   className="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-4 py-2 font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:bg-light-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-100"
                 />
               </div>
@@ -112,18 +136,22 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
           )}
 
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-            <Link
-              to={user?.role === 'teacher' ? '/teacher/dashboard' : '/for-teachers'}
-              className="hidden lg:inline-flex items-center gap-1.5 rounded px-2.5 py-2 font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors whitespace-nowrap"
-            >
-              <span>Teacher Portal</span>
-            </Link>
-            <Link
-              to={user?.role === 'student' ? '/student/dashboard' : '/for-students'}
-              className="hidden lg:inline-flex items-center gap-1.5 rounded px-2.5 py-2 font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors whitespace-nowrap"
-            >
-              <span>Student Portal</span>
-            </Link>
+            {resolvedMode !== 'student' && (
+              <Link
+                to={user?.role === 'teacher' ? '/teacher/dashboard' : '/login?role=teacher'}
+                className="hidden lg:inline-flex items-center gap-1.5 rounded px-2.5 py-2 font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors whitespace-nowrap"
+              >
+                <span>Teacher Portal</span>
+              </Link>
+            )}
+            {resolvedMode !== 'teacher' && (
+              <Link
+                to={user?.role === 'student' ? '/student/dashboard' : '/login?role=student'}
+                className="hidden lg:inline-flex items-center gap-1.5 rounded px-2.5 py-2 font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors whitespace-nowrap"
+              >
+                <span>Student Portal</span>
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => setIsCartOpen(true)}
@@ -137,26 +165,21 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
                 </span>
               )}
             </button>
-            <button
-              type="button"
-              onClick={() =>
-                navigate(
-                  user
-                    ? user.role === 'admin'
-                      ? '/admin/dashboard'
-                      : user.role === 'student'
-                      ? '/student/dashboard'
-                      : '/teacher/dashboard'
-                    : '/login'
-                )
-              }
-              className="inline-flex items-center justify-center rounded bg-light-primary px-2 sm:px-4 py-1.5 sm:py-2 text-light-on-primary shadow-sm transition-colors duration-state-change hover:bg-primary-800 shrink-0"
-            >
-              <span className="font-label text-[12px] sm:text-label-lg whitespace-nowrap">
-                <span className="hidden sm:inline">{user ? 'Dashboard' : 'Sign In'}</span>
-                <span className="sm:hidden">{user ? 'Portal' : 'Sign In'}</span>
-              </span>
-            </button>
+            {!user && (
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    resolvedMode === 'student' ? '/login?role=student' : '/login?role=teacher'
+                  )
+                }
+                className="inline-flex items-center justify-center rounded bg-light-primary px-2 sm:px-4 py-1.5 sm:py-2 text-light-on-primary shadow-sm transition-colors duration-state-change hover:bg-primary-800 shrink-0"
+              >
+                <span className="font-label text-[12px] sm:text-label-lg whitespace-nowrap">
+                  Sign In
+                </span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -172,7 +195,11 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
                   type="search"
                   value={searchQuery}
                   onChange={handleNavSearch}
-                  placeholder="Search teacher trainings..."
+                  placeholder={
+                    resolvedMode === 'student'
+                      ? 'Search subjects or videos...'
+                      : 'Search teacher trainings...'
+                  }
                   className="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-4 py-2 font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none"
                 />
               </div>
@@ -216,28 +243,25 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
               </button>
             </nav>
 
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-light-surface-container-low">
-              <Link
-                to="/for-teachers"
-                onClick={() => setMobileMenuOpen(false)}
-                className="text-center rounded border border-light-outline-variant px-2 py-2 font-label text-label-sm text-light-on-surface"
-              >
-                Teacher Portal
-              </Link>
-              <Link
-                to="/for-students"
-                onClick={() => setMobileMenuOpen(false)}
-                className="text-center rounded border border-light-primary/40 bg-light-tertiary-container/40 px-2 py-2 font-label text-label-sm text-light-primary"
-              >
-                Student Portal
-              </Link>
-              <Link
-                to={user?.role === 'admin' ? '/admin/dashboard' : '/login?role=admin'}
-                onClick={() => setMobileMenuOpen(false)}
-                className="text-center rounded border border-light-outline-variant px-2 py-2 font-label text-label-sm text-light-on-surface"
-              >
-                Admin
-              </Link>
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-light-surface-container-low">
+              {resolvedMode !== 'student' && (
+                <Link
+                  to="/for-teachers"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="text-center rounded border border-light-outline-variant px-2 py-2 font-label text-label-sm text-light-on-surface"
+                >
+                  Teacher Portal
+                </Link>
+              )}
+              {resolvedMode !== 'teacher' && (
+                <Link
+                  to="/for-students"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="text-center rounded border border-light-primary/40 bg-light-tertiary-container/40 px-2 py-2 font-label text-label-sm text-light-primary"
+                >
+                  Student Portal
+                </Link>
+              )}
             </div>
           </div>
         )}
@@ -265,11 +289,27 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
             >
               @EmrcOsmania YouTube
             </a>
-            <Link to="/login" className="font-body text-body-sm text-light-on-surface-variant hover:text-light-primary">
+            <Link
+              to={
+                resolvedMode === 'student'
+                  ? '/login?role=student'
+                  : resolvedMode === 'teacher'
+                  ? '/login?role=teacher'
+                  : '/login'
+              }
+              className="font-body text-body-sm text-light-on-surface-variant hover:text-light-primary"
+            >
               Sign In
             </Link>
-            <Link to="/register" className="font-body text-body-sm text-light-on-surface-variant hover:text-light-primary">
-              Register Teacher
+            <Link
+              to={
+                resolvedMode === 'student'
+                  ? '/register?role=student'
+                  : '/register?role=teacher'
+              }
+              className="font-body text-body-sm text-light-on-surface-variant hover:text-light-primary"
+            >
+              {resolvedMode === 'student' ? 'Register Student' : 'Register Teacher'}
             </Link>
           </nav>
         </div>

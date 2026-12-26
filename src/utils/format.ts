@@ -69,3 +69,13 @@ export function formatDurationMinutes(totalMinutes: number): string {
   if (hrs === 0) return `${mins}m`;
   return `${hrs}h ${String(mins).padStart(2, '0')}m`;
 }
+
+/**
+ * Ensures an external URL uses a safe http(s) scheme to prevent javascript:/data: XSS.
+ */
+export function sanitizeHttpUrl(url?: string): string {
+  if (!url) return '';
+  const trimmed = url.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return '';
+}

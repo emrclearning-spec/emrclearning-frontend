@@ -24,7 +24,6 @@ export const AdminTeachersPage: React.FC = () => {
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newSchool, setNewSchool] = useState('');
-  const [newSubject, setNewSubject] = useState('');
   const [newRole, setNewRole] = useState<UserRole>('teacher');
 
   const hasFetched = useRef(false);
@@ -40,8 +39,9 @@ export const AdminTeachersPage: React.FC = () => {
         }));
         setUsers(normalized.filter((u) => u.role !== 'student'));
       })
-      .catch(() => {
-        showToast('Unable to load teachers from server.', 'error');
+      .catch(async () => {
+        const allUsers = await services.teachers.getAll();
+        setUsers(allUsers.filter((u) => u.role !== 'student'));
       })
       .finally(() => {
         setLoading(false);
@@ -89,12 +89,11 @@ export const AdminTeachersPage: React.FC = () => {
     e.preventDefault();
     if (!newName.trim() || !newEmail.trim()) return;
     try {
-      const { data } = await httpClient.post<User>('/auth/register', {
+      const { data } = await httpClient.post<User>('/admin/users', {
         name: newName.trim(),
         email: newEmail.trim().toLowerCase(),
-        password: 'password123',
         school: newSchool.trim() || 'Osmania University, Hyderabad',
-        role: newRole,
+        role: newRole === 'teacher_admin' ? 'TeacherAdmin' : newRole === 'admin' ? 'Admin' : 'Teacher',
       });
       const created: User = {
         ...data,
@@ -105,7 +104,6 @@ export const AdminTeachersPage: React.FC = () => {
       setNewName('');
       setNewEmail('');
       setNewSchool('');
-      setNewSubject('');
       await fetchTeachers();
       showToast(`Added ${created.name} to directory.`);
     } catch {
@@ -323,6 +321,7 @@ export const AdminTeachersPage: React.FC = () => {
               className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-md"
             >
               <option value="teacher">Teacher (Educator)</option>
+              <option value="teacher_admin">Teacher Admin (Q&amp;A Mentor)</option>
               <option value="admin">Admin</option>
             </select>
           </label>

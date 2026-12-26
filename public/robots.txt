@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /#/admin/
+Disallow: /#/teacher/
+Disallow: /#/student/dashboard
+Disallow: /#/teacher-admin/
+
+Sitemap: https://emrc-learning-hub.osmania.ac.in/sitemap.xml

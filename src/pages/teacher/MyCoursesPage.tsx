@@ -14,8 +14,12 @@ import { Course, Enrollment } from '../../types';
 import { formatFormatLabel } from '../../utils/format';
 
 export const MyCoursesPage: React.FC = () => {
-  useDocumentTitle('My Trainings — EMRC Learning Hub Teacher');
   const { user } = useAuth();
+  useDocumentTitle(
+    user?.role === 'student'
+      ? 'My Courses — EMRC Learning Hub Student'
+      : 'My Trainings — EMRC Learning Hub Teacher'
+  );
   const { showToast } = useToast();
 
   const [courses, setCourses] = useState<Course[]>([]);
@@ -98,7 +102,7 @@ export const MyCoursesPage: React.FC = () => {
           to={user.role === 'student' ? '/student/subjects' : '/teacher/catalog'}
           className="inline-flex items-center justify-center rounded bg-light-primary px-5 py-2.5 font-label text-label-lg text-light-on-primary shadow-sm hover:bg-primary-800 transition-colors w-fit"
         >
-          Explore More Trainings
+          {user.role === 'student' ? 'Explore More Courses' : 'Explore More Trainings'}
         </Link>
       </div>
 
@@ -168,7 +172,9 @@ export const MyCoursesPage: React.FC = () => {
                 <div>
                   <div className="flex items-center justify-between text-body-sm font-body text-light-on-surface-variant">
                     <span>{course.categoryName}</span>
-                    <span className="font-mono">{course.pdHours} PD hrs</span>
+                    <span className="font-mono">
+                      {user.role === 'student' ? course.durationLabel : `${course.pdHours} PD hrs`}
+                    </span>
                   </div>
                   <h2 className="font-title text-title-md text-light-on-surface mt-1">{course.title}</h2>
                   <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">

@@ -18,7 +18,7 @@ import { Course, Enrollment, User } from '../../types';
 import { downloadCsv } from '../../utils/format';
 
 export const AdminStudentsPage: React.FC = () => {
-  useDocumentTitle('Student Directory — EMRC Learning Hub Admin');
+  useDocumentTitle('Student Directory â€” EMRC Learning Hub Admin');
   const { showToast } = useToast();
 
   const [students, setStudents] = useState<User[]>([]);
@@ -55,8 +55,15 @@ export const AdminStudentsPage: React.FC = () => {
         setCourses(allCourses);
         setEnrollmentsByStudent(Object.fromEntries(enrollmentEntries));
       })
-      .catch(() => {
-        showToast('Unable to load students from server.', 'error');
+      .catch(async () => {
+        const [allUsers, allCourses] = await Promise.all([services.teachers.getAll(), services.courses.getAll()]);
+        const studentList = allUsers.filter((u) => u.role === 'student');
+        const enrollmentEntries = await Promise.all(
+          studentList.map(async (s) => [s.id, await services.enrollments.getByTeacher(s.id)] as const)
+        );
+        setStudents(studentList);
+        setCourses(allCourses);
+        setEnrollmentsByStudent(Object.fromEntries(enrollmentEntries));
       })
       .finally(() => {
         setLoading(false);
@@ -76,20 +83,6 @@ export const AdminStudentsPage: React.FC = () => {
       return statusOk && qOk;
     });
   }, [students, statusFilter, searchQuery]);
-
-  const totalEnrollments = useMemo(
-    () => Object.values(enrollmentsByStudent).reduce((sum, list) => sum + list.length, 0),
-    [enrollmentsByStudent]
-  );
-
-  const totalCompleted = useMemo(
-    () =>
-      Object.values(enrollmentsByStudent).reduce(
-        (sum, list) => sum + list.filter((e) => e.progressPercent === 100).length,
-        0
-      ),
-    [enrollmentsByStudent]
-  );
 
   const handleToggleStatus = async (student: User) => {
     const isCurrentlyActive = student.status.toLowerCase() === 'active';
@@ -115,13 +108,29 @@ export const AdminStudentsPage: React.FC = () => {
   const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim() || !newEmail.trim()) return;
-    const created = await services.teachers.addUser({
-      name: newName.trim(),
-      email: newEmail.trim(),
-      role: 'student',
-      school: newSchool.trim() || 'Osmania University, Hyderabad',
-      subject: newSubject.trim() || 'OU Degree Sanskrit & IKS',
-    });
+    let created: User;
+    try {
+      const { data } = await httpClient.post<User>('/admin/users', {
+        name: newName.trim(),
+        email: newEmail.trim().toLowerCase(),
+        role: 'Student',
+        school: newSchool.trim() || 'Osmania University, Hyderabad',
+        subject: newSubject.trim() || 'OU Degree Sanskrit & IKS',
+      });
+      created = {
+        ...data,
+        role: 'student',
+        status: (data.status?.toLowerCase() ?? 'active') as User['status'],
+      };
+    } catch {
+      created = await services.teachers.addUser({
+        name: newName.trim(),
+        email: newEmail.trim(),
+        role: 'student',
+        school: newSchool.trim() || 'Osmania University, Hyderabad',
+        subject: newSubject.trim() || 'OU Degree Sanskrit & IKS',
+      });
+    }
     setStudents((prev) => [created, ...prev]);
     setEnrollmentsByStudent((prev) => ({ ...prev, [created.id]: [] }));
     setAddOpen(false);

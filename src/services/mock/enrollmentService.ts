@@ -185,6 +185,10 @@ export const mockEnrollmentService = {
     return all.filter((q) => q.courseId === courseId);
   },
 
+  async getAllQuestions(): Promise<CourseQuestion[]> {
+    return readStorage<CourseQuestion[]>(STORAGE_KEYS.QUESTIONS, INITIAL_QUESTIONS);
+  },
+
   async addQuestion(q: Omit<CourseQuestion, 'id' | 'createdAtLabel'>): Promise<CourseQuestion> {
     const all = readStorage<CourseQuestion[]>(STORAGE_KEYS.QUESTIONS, INITIAL_QUESTIONS);
     const created: CourseQuestion = {
@@ -194,5 +198,24 @@ export const mockEnrollmentService = {
     };
     writeStorage(STORAGE_KEYS.QUESTIONS, [created, ...all]);
     return created;
+  },
+
+  async answerQuestion(
+    questionId: string,
+    answer: string,
+    answeredBy: string
+  ): Promise<CourseQuestion> {
+    const all = readStorage<CourseQuestion[]>(STORAGE_KEYS.QUESTIONS, INITIAL_QUESTIONS);
+    let updated: CourseQuestion | null = null;
+    const next = all.map((q) => {
+      if (q.id === questionId) {
+        updated = { ...q, answer: answer.trim(), answeredBy };
+        return updated;
+      }
+      return q;
+    });
+    writeStorage(STORAGE_KEYS.QUESTIONS, next);
+    if (!updated) throw new Error('Question not found');
+    return updated;
   },
 };

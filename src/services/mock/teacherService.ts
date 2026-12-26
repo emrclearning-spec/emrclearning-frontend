@@ -49,4 +49,19 @@ export const mockTeacherService = {
     writeStorage(STORAGE_KEYS.USERS, [created, ...all]);
     return created;
   },
+
+  async updateRole(userId: string, role: UserRole): Promise<User> {
+    const all = await this.getAll();
+    let updated: User | undefined;
+    const next = all.map((u) => {
+      if (u.id === userId) {
+        updated = { ...u, role };
+        return updated;
+      }
+      return u;
+    });
+    if (!updated) throw new Error('User not found');
+    writeStorage(STORAGE_KEYS.USERS, next);
+    return updated;
+  },
 };

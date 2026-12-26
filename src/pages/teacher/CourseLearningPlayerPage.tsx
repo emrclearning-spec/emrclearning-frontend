@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { EMRC_CHANNEL_URL, getYoutubeThumbnail } from '../../assets/images';
+import { CourseReviewsSection } from '../../components/course/CourseReviewsSection';
 import { LoadingState } from '../../components/ui/LoadingState';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { useAuth } from '../../context/AuthContext';
@@ -41,7 +42,7 @@ export const CourseLearningPlayerPage: React.FC = () => {
 
   const [activeLessonId, setActiveLessonId] = useState<string>('');
   const [openModules, setOpenModules] = useState<Record<string, boolean>>({});
-  const [activeTab, setActiveTab] = useState<'overview' | 'notes' | 'resources' | 'qa'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'notes' | 'resources' | 'qa' | 'reviews'>('overview');
 
   // Video stage controls
   const [isPlaying, setIsPlaying] = useState(false);
@@ -232,12 +233,16 @@ export const CourseLearningPlayerPage: React.FC = () => {
       courseId: course.id,
       lessonId: activeLessonId,
       authorName: `${user?.name || 'Dr. Kavitha Rao'} (${user?.subject || 'OU Faculty'})`,
-      authorRoleLabel: 'Teacher',
+      authorRoleLabel: user?.role === 'student' ? 'Student' : 'Teacher',
       question: qaInput.trim(),
     });
     setQuestions((prev) => [created, ...prev]);
     setQaInput('');
-    showToast('Question posted to Master Trainer Q&A.');
+    showToast(
+      user?.role === 'student'
+        ? 'Question posted to Course Q&A.'
+        : 'Question posted to Master Trainer Q&A.'
+    );
   };
 
   const handleDownloadMaterial = (title: string) => {
@@ -657,7 +662,11 @@ export const CourseLearningPlayerPage: React.FC = () => {
                 { id: 'overview', label: 'Overview' },
                 { id: 'notes', label: `Reflection Notes (${notes.length})` },
                 { id: 'resources', label: `Lesson Plans (${course.materials.length})` },
-                { id: 'qa', label: `Teacher Q&A (${questions.length})` },
+                {
+                  id: 'qa',
+                  label: `${user?.role === 'student' ? 'Course Q&A' : 'Teacher Q&A'} (${questions.length})`,
+                },
+                { id: 'reviews', label: `Ratings & Reviews (${course.rating} ★)` },
               ].map((t) => {
                 const selected = activeTab === t.id;
                 return (
@@ -852,7 +861,11 @@ export const CourseLearningPlayerPage: React.FC = () => {
                     type="text"
                     value={qaInput}
                     onChange={(e) => setQaInput(e.target.value)}
-                    placeholder="Ask the Master Trainer a classroom implementation question..."
+                    placeholder={
+                      user?.role === 'student'
+                        ? 'Ask the course faculty a subject or concept question...'
+                        : 'Ask the Master Trainer a classroom implementation question...'
+                    }
                     className="flex-1 rounded border border-light-outline-variant bg-light-surface px-3.5 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
                   />
                   <button
@@ -862,6 +875,22 @@ export const CourseLearningPlayerPage: React.FC = () => {
                     Ask Q&amp;A
                   </button>
                 </form>
+
+                {course.qaAdminGroup && course.qaAdminGroup.length > 0 && (
+                  <div className="rounded border border-light-surface-container bg-light-surface p-3 flex flex-wrap items-center gap-2">
+                    <span className="font-label text-label-sm text-light-on-surface-variant">
+                      Assigned Teacher Admin Q&amp;A Group:
+                    </span>
+                    {course.qaAdminGroup.map((mentor) => (
+                      <span
+                        key={mentor}
+                        className="rounded-full bg-light-primary-container px-2.5 py-0.5 font-label text-label-sm text-light-on-primary-container"
+                      >
+                        {mentor}
+                      </span>
+                    ))}
+                  </div>
+                )}
 
                 {questions.map((q) => (
                   <div
@@ -879,8 +908,53 @@ export const CourseLearningPlayerPage: React.FC = () => {
                         <p className="font-body text-body-sm text-light-on-surface-variant">{q.answer}</p>
                       </div>
                     )}
+                    {(user?.role === 'teacher_admin' || user?.role === 'admin') && !q.answer && (
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          const form = e.currentTarget;
+                          const input = form.elements.namedItem('reply') as HTMLInputElement;
+                          const val = input?.value.trim();
+                          if (!val) return;
+                          const updated = await services.enrollments.answerQuestion(
+                            q.id,
+                            val,
+                            `${user.name} (Teacher Admin)`
+                          );
+                          setQuestions((prev) =>
+                            prev.map((item) => (item.id === updated.id ? updated : item))
+                          );
+                          input.value = '';
+                          showToast('Answer posted to Q&A.');
+                        }}
+                        className="mt-2 flex gap-2"
+                      >
+                        <input
+                          name="reply"
+                          type="text"
+                          placeholder="Reply as Teacher Admin..."
+                          className="flex-1 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 font-body text-body-sm focus:border-light-primary focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          className="rounded bg-light-primary px-3 py-1.5 font-label text-label-sm text-light-on-primary hover:bg-primary-800"
+                        >
+                          Answer
+                        </button>
+                      </form>
+                    )}
                   </div>
                 ))}
+              </div>
+            )}
+
+            {activeTab === 'reviews' && (
+              <div className="pt-6">
+                <CourseReviewsSection
+                  courseId={course.id}
+                  baseRating={course.rating}
+                  baseReviewCount={course.reviewCount}
+                />
               </div>
             )}
           </div>
@@ -890,7 +964,9 @@ export const CourseLearningPlayerPage: React.FC = () => {
         {!isFullscreen && (
           <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-light-surface-container bg-light-surface-container-lowest flex flex-col">
             <div className="flex items-center justify-between border-b border-light-surface-container px-5 py-4">
-              <h2 className="font-title text-title-md text-light-on-surface">Training Modules</h2>
+              <h2 className="font-title text-title-md text-light-on-surface">
+                {user?.role === 'student' ? 'Course Modules' : 'Training Modules'}
+              </h2>
               <span className="font-body text-body-sm tabular-nums text-light-on-surface-variant">
                 {completedCount} / {totalLessons} items
               </span>

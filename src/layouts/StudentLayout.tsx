@@ -81,7 +81,7 @@ export const StudentLayout: React.FC<StudentLayoutProps> = ({
   const SidebarContent = (
     <>
       <div className="flex h-16 items-center justify-between gap-2 border-b border-light-surface-container px-4">
-        <Link to="/for-students" className="flex items-center gap-2.5 min-w-0">
+        <Link to="/student" className="flex items-center gap-2.5 min-w-0">
           <span className="inline-flex h-8 w-8 items-center justify-center rounded bg-light-tertiary text-light-on-tertiary shrink-0">
             <GraduationCap className="h-5 w-5" aria-hidden="true" />
           </span>
@@ -145,7 +145,7 @@ export const StudentLayout: React.FC<StudentLayoutProps> = ({
 
         <div className="mt-auto pt-4 border-t border-light-surface-container-low flex flex-col gap-1">
           <Link
-            to="/for-students"
+            to="/student"
             className="flex items-center gap-3 rounded px-3.5 py-2.5 font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors"
           >
             <ExternalLink className="h-4 w-4" aria-hidden="true" />

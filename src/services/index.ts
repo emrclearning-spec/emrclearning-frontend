@@ -11,7 +11,11 @@ import { mockTeacherService } from './mock/teacherService';
 export const services = {
   auth: {
     ...mockAuthService,
+    login: apiAuthService.login,
+    logout: apiAuthService.logout,
     register: apiAuthService.register,
+    sendRegistrationOtp: apiAuthService.sendRegistrationOtp,
+    verifyRegistrationOtp: apiAuthService.verifyRegistrationOtp,
   },
   courses: mockCourseService,
   categories: mockCategoryService,

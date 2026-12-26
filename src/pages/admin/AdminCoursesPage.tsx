@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Archive, CheckCircle2, Edit3, Plus, Trash2, UploadCloud } from 'lucide-react';
+import { Archive, CheckCircle2, Copy, Edit3, Plus, Trash2, UploadCloud } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { STITCH_IMAGES } from '../../assets/images';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
@@ -171,6 +171,24 @@ export const AdminCoursesPage: React.FC = () => {
     setCourses((prev) => prev.filter((c) => c.id !== deleteTarget.id));
     showToast(`Deleted "${deleteTarget.title}".`, 'info');
     setDeleteTarget(null);
+  };
+
+  const handleDuplicate = async (course: Course) => {
+    const {
+      id: _id,
+      updatedAt: _updatedAt,
+      rating: _rating,
+      reviewCount: _reviewCount,
+      enrolledCount: _enrolledCount,
+      ...rest
+    } = course;
+    const cloned = await services.courses.create({
+      ...rest,
+      title: `${course.title} (Copy)`,
+      status: 'draft',
+    });
+    setCourses((prev) => [cloned, ...prev]);
+    showToast(`Cloned "${course.title}" as a new Draft.`);
   };
 
   if (loading) {
@@ -497,6 +515,15 @@ export const AdminCoursesPage: React.FC = () => {
                       <Archive className="h-3.5 w-3.5" />
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() => handleDuplicate(course)}
+                    title="Clone course as draft"
+                    className="inline-flex items-center gap-1 rounded border border-light-outline-variant px-3 py-2 font-label text-label-md text-light-on-surface-variant hover:border-light-primary hover:text-light-primary"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                  </button>
 
                   <button
                     type="button"

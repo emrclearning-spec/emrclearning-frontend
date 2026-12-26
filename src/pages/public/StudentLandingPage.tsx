@@ -44,7 +44,11 @@ const SANSKRIT_ACADEMY_PROGRAMS = [
 ];
 
 export const StudentLandingPage: React.FC = () => {
-  useDocumentTitle('Student Portal — Subject-Wise Learning | EMRC Learning Hub');
+  useDocumentTitle('Student Portal — Subject-Wise Learning | EMRC Learning Hub', {
+    description:
+      'Subject-wise university video lectures on EMRC Learning Hub. Explore OU Degree Semester-I & II Sanskrit, Sandhulu, Shabdas, Prathama Deeksha, Bhagavad Gita & upcoming subjects.',
+    noIndex: false,
+  });
   const { user } = useAuth();
   const { showToast } = useToast();
   const [courses, setCourses] = useState<Course[]>([]);
@@ -65,28 +69,28 @@ export const StudentLandingPage: React.FC = () => {
   });
 
   return (
-    <PublicLayout searchQuery={searchQuery} onSearchChange={setSearchQuery}>
+    <PublicLayout searchQuery={searchQuery} onSearchChange={setSearchQuery} portalMode="student">
       {/* Student Hero */}
-      <section className="border-b border-light-surface-container bg-light-surface-container-lowest py-10 sm:py-14">
+      <section className="border-b border-light-surface-container bg-gradient-to-br from-[#0D4F4B] via-[#0F766E] to-[#0B3B75] text-white py-10 sm:py-14">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 sm:px-6 lg:grid-cols-12">
           <div className="lg:col-span-7 flex flex-col gap-5 animate-fade-in-up">
-            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-light-tertiary-container px-3.5 py-1.5 font-label text-label-md text-light-on-tertiary-container">
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
+            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/15 border border-white/25 px-3.5 py-1.5 font-label text-label-md text-white">
+              <Sparkles className="h-4 w-4 text-teal-200" aria-hidden="true" />
               <span>Student Portal · EMRC &amp; Osmania University</span>
             </span>
 
-            <h1 className="font-headline text-display-lg-mobile lg:text-display-lg text-balance text-light-on-surface">
+            <h1 className="font-headline text-display-lg-mobile lg:text-display-lg text-balance text-white">
               Subject-Wise Video Learning for University Students.
             </h1>
 
-            <p className="font-body text-body-lg text-pretty max-w-prose text-light-on-surface-variant">
+            <p className="font-body text-body-lg text-pretty max-w-prose text-teal-50/90">
               Organized by degree subject for clear, distraction-free study.{' '}
-              <strong>Sanskrit</strong> is now live in partnership with{' '}
+              <strong className="text-white">Sanskrit</strong> is now live in partnership with{' '}
               <a
                 href={SANSKRIT_ACADEMY_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="text-light-primary hover:underline"
+                className="text-teal-200 underline hover:text-white"
               >
                 Sanskrit Academy OU
               </a>{' '}
@@ -101,7 +105,7 @@ export const StudentLandingPage: React.FC = () => {
                     ? '/student/subjects'
                     : '/login?role=student'
                 }
-                className="inline-flex items-center gap-2 rounded bg-light-primary px-5 py-3 font-label text-label-lg text-light-on-primary shadow-sm hover:bg-primary-800 transition-colors"
+                className="inline-flex items-center gap-2 rounded bg-white px-5 py-3 font-label text-label-lg text-[#0D4F4B] shadow-md hover:bg-teal-50 transition-colors"
               >
                 <GraduationCap className="h-5 w-5" />
                 <span>
@@ -112,21 +116,15 @@ export const StudentLandingPage: React.FC = () => {
               </Link>
               <Link
                 to="/register?role=student"
-                className="inline-flex items-center gap-2 rounded border border-light-outline-variant bg-light-surface px-5 py-3 font-label text-label-lg text-light-on-surface hover:border-light-primary transition-colors"
+                className="inline-flex items-center gap-2 rounded border border-white/35 bg-white/10 px-5 py-3 font-label text-label-lg text-white hover:bg-white/20 transition-colors"
               >
                 <span>Register as Student</span>
-              </Link>
-              <Link
-                to="/for-teachers"
-                className="font-label text-label-md text-light-on-surface-variant hover:text-light-primary px-2 py-2"
-              >
-                Looking for Teacher Portal? →
               </Link>
             </div>
           </div>
 
           <div className="lg:col-span-5 animate-fade-in-up animate-delay-100">
-            <div className="animate-float-slow overflow-hidden rounded-lg border border-light-surface-container bg-light-surface shadow-sm">
+            <div className="animate-float-slow overflow-hidden rounded-lg border border-white/20 bg-white/10 backdrop-blur-sm shadow-xl">
               <SafeImage
                 src={STITCH_IMAGES.sanskritSem1}
                 alt="OU Degree 1st Year Sanskrit Semester-I Lecture"
@@ -261,7 +259,7 @@ export const StudentLandingPage: React.FC = () => {
             {filtered.map((course) => (
               <article
                 key={course.id}
-                className="rounded-md border border-light-surface-container bg-light-surface overflow-hidden shadow-sm flex flex-col justify-between"
+                className="card-interactive rounded-md border border-light-surface-container bg-light-surface overflow-hidden shadow-sm flex flex-col justify-between"
               >
                 <div>
                   <SafeImage

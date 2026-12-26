@@ -10,8 +10,12 @@ import { services } from '../../services';
 import { Course, Enrollment } from '../../types';
 
 export const TeacherProfilePage: React.FC = () => {
-  useDocumentTitle('Teacher Profile & Certificates — EMRC Learning Hub');
   const { user, updateProfile } = useAuth();
+  useDocumentTitle(
+    user?.role === 'student'
+      ? 'Student Profile & Certificates — EMRC Learning Hub'
+      : 'Teacher Profile & Certificates — EMRC Learning Hub'
+  );
   const { showToast } = useToast();
 
   const [courses, setCourses] = useState<Course[]>([]);
@@ -67,7 +71,7 @@ export const TeacherProfilePage: React.FC = () => {
     setSaving(true);
     try {
       await updateProfile({ name, school, subject, bio, pdHoursTarget });
-      showToast('Educator profile updated.');
+      showToast(user.role === 'student' ? 'Student profile updated.' : 'Educator profile updated.');
     } finally {
       setSaving(false);
     }
@@ -77,10 +81,14 @@ export const TeacherProfilePage: React.FC = () => {
     <PortalLayout>
       <div>
         <h1 className="font-headline text-headline-lg text-light-on-surface">
-          Educator Profile &amp; PD Transcript
+          {user.role === 'student'
+            ? 'Student Profile & Learning Transcript'
+            : 'Educator Profile & PD Transcript'}
         </h1>
         <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-          Manage your school details, annual PD hour goal, and earned certificates.
+          {user.role === 'student'
+            ? 'Manage your college details, study hour goal, and earned certificates.'
+            : 'Manage your school details, annual PD hour goal, and earned certificates.'}
         </p>
       </div>
 
@@ -145,7 +153,7 @@ export const TeacherProfilePage: React.FC = () => {
 
             <label className="flex flex-col gap-1.5 sm:col-span-2">
               <span className="font-label text-label-lg text-light-on-surface">
-                Annual PD Hours Goal
+                {user.role === 'student' ? 'Study Hours Goal' : 'Annual PD Hours Goal'}
               </span>
               <input
                 type="number"
@@ -184,7 +192,7 @@ export const TeacherProfilePage: React.FC = () => {
         <section className="lg:col-span-5 flex flex-col gap-6">
           <div className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-6 shadow-sm">
             <h2 className="font-title text-title-lg text-light-on-surface mb-3">
-              2026 PD Credit Progress
+              {user.role === 'student' ? '2026 Learning Hours Progress' : '2026 PD Credit Progress'}
             </h2>
             <div className="flex items-baseline justify-between mb-2">
               <span className="font-headline text-display-md tabular-nums text-light-primary">
@@ -204,12 +212,16 @@ export const TeacherProfilePage: React.FC = () => {
 
           <div className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-6 shadow-sm flex flex-col gap-4">
             <h2 className="font-title text-title-lg text-light-on-surface">
-              Earned PD Certificates ({completedEnrollments.length})
+              {user.role === 'student'
+                ? `Earned Course Certificates (${completedEnrollments.length})`
+                : `Earned PD Certificates (${completedEnrollments.length})`}
             </h2>
 
             {completedEnrollments.length === 0 ? (
               <p className="font-body text-body-sm text-light-on-surface-variant">
-                Complete 100% of lessons in any training course to unlock your accredited PD certificate.
+                {user.role === 'student'
+                  ? 'Complete 100% of lessons in any course to unlock your completion certificate.'
+                  : 'Complete 100% of lessons in any training course to unlock your accredited PD certificate.'}
               </p>
             ) : (
               completedEnrollments.map(({ course, enrollment }) => (
@@ -224,7 +236,8 @@ export const TeacherProfilePage: React.FC = () => {
                     <div>
                       <p className="font-label text-label-lg text-light-on-surface">{course.title}</p>
                       <p className="font-mono text-mono-md text-light-on-surface-variant mt-0.5">
-                        {enrollment.certificateCode || 'PD-2026-8841'} · {course.pdHours} PD hrs
+                        {enrollment.certificateCode || 'CERT-2026-8841'} ·{' '}
+                        {user.role === 'student' ? course.durationLabel : `${course.pdHours} PD hrs`}
                       </p>
                     </div>
                   </div>
