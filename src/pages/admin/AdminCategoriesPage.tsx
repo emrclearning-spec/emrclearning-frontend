@@ -68,37 +68,45 @@ export const AdminCategoriesPage: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    if (editing) {
-      const updated = await services.categories.update(editing.id, {
-        name: name.trim(),
-        description: description.trim(),
-        icon,
-        colorVariant,
-        videoCount: Number(videoCount),
-      });
-      setCategories((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
-      showToast(`Updated track "${updated.name}".`);
-    } else {
-      const created = await services.categories.create({
-        slug: name.trim().toLowerCase().replace(/\s+/g, '-'),
-        name: name.trim(),
-        description: description.trim() || 'Specialized educator training track.',
-        icon,
-        colorVariant,
-        videoCount: Number(videoCount),
-      });
-      setCategories((prev) => [...prev, created]);
-      showToast(`Created track "${created.name}".`);
+    try {
+      if (editing) {
+        const { data: updated } = await httpClient.put<Category>(`/categories/${editing.id}`, {
+          name: name.trim(),
+          description: description.trim(),
+          icon,
+          colorVariant,
+          videoCount: Number(videoCount),
+        });
+        setCategories((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+        showToast(`Updated track "${updated.name}".`);
+      } else {
+        const { data: created } = await httpClient.post<Category>('/categories', {
+          slug: name.trim().toLowerCase().replace(/\s+/g, '-'),
+          name: name.trim(),
+          description: description.trim() || 'Specialized educator training track.',
+          icon,
+          colorVariant,
+          videoCount: Number(videoCount),
+        });
+        setCategories((prev) => [...prev, created]);
+        showToast(`Created track "${created.name}".`);
+      }
+      setModalOpen(false);
+    } catch {
+      showToast('Unable to save track.', 'error');
     }
-    setModalOpen(false);
   };
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
-    await services.categories.remove(deleteTarget.id);
-    setCategories((prev) => prev.filter((c) => c.id !== deleteTarget.id));
-    showToast(`Deleted track "${deleteTarget.name}".`, 'info');
-    setDeleteTarget(null);
+    try {
+      await httpClient.delete(`/categories/${deleteTarget.id}`);
+      setCategories((prev) => prev.filter((c) => c.id !== deleteTarget.id));
+      showToast(`Deleted track "${deleteTarget.name}".`, 'info');
+      setDeleteTarget(null);
+    } catch {
+      showToast(`Unable to delete track "${deleteTarget.name}".`, 'error');
+    }
   };
 
   if (loading) {

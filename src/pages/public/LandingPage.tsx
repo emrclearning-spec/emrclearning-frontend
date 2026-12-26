@@ -70,22 +70,22 @@ export const LandingPage: React.FC = () => {
   return (
     <PublicLayout searchQuery={searchQuery} onSearchChange={setSearchQuery}>
       {/* Hero Section */}
-      <section className="border-b border-light-surface-container bg-light-surface-container-lowest py-8 sm:py-12 lg:py-16">
+      <section className="border-b border-light-surface-container bg-gradient-to-br from-[#082C59] via-[#0B3B75] to-[#134E96] text-white py-8 sm:py-12 lg:py-16">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 sm:gap-10 px-4 sm:px-6 lg:grid-cols-12">
           <div className="lg:col-span-6 flex flex-col gap-6">
-            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-light-primary-container px-3.5 py-1.5 text-light-on-primary-container">
-              <Sparkles className="h-4 w-4 text-light-primary" aria-hidden="true" />
+            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/10 border border-white/20 px-3.5 py-1.5 text-white">
+              <Sparkles className="h-4 w-4 text-primary-100" aria-hidden="true" />
               <span className="font-label text-label-md">
                 EMRC · Osmania University, Hyderabad · Faculty Training
               </span>
             </span>
 
-            <h1 className="font-headline text-display-lg-mobile lg:text-display-lg text-balance text-light-on-surface">
+            <h1 className="font-headline text-display-lg-mobile lg:text-display-lg text-balance text-white">
               Elevate Your Teaching.{' '}
-              <span className="text-light-primary block">Empower Every Classroom.</span>
+              <span className="italic text-primary-100 block">Empower Every Classroom.</span>
             </h1>
 
-            <p className="font-body text-body-lg text-pretty max-w-prose text-light-on-surface-variant">
+            <p className="font-body text-body-lg text-pretty max-w-prose text-primary-100">
               Faculty &amp; educator development powered by Educational Multimedia Research Centre
               (EMRC), Osmania University, Hyderabad. Stream EMRC 4-quadrant video lectures
               online, save modules offline, or join live workshops.
@@ -94,7 +94,7 @@ export const LandingPage: React.FC = () => {
             {/* Hero Search Bar */}
             <form
               onSubmit={handleHeroSearchSubmit}
-              className="flex flex-col sm:flex-row gap-2 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-1.5 shadow-sm"
+              className="flex flex-col sm:flex-row gap-2 rounded-xl bg-white p-1.5 shadow-md"
             >
               <div className="relative flex-1 flex items-center">
                 <span aria-hidden="true" className="pointer-events-none absolute left-3.5 text-light-outline">
@@ -104,31 +104,31 @@ export const LandingPage: React.FC = () => {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search pedagogy, AI lesson planning, classroom management..."
+                  placeholder="Search by training title or topic"
                   className="w-full rounded-lg bg-transparent pl-10 pr-4 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-light-primary px-6 py-2.5 text-light-on-primary shadow-sm transition-colors hover:bg-primary-800"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-100 px-6 py-2.5 text-[#082C59] shadow-sm transition-colors hover:bg-primary-200"
               >
                 <span className="font-label text-label-lg">Find Trainings</span>
               </button>
             </form>
 
             {/* Trust Stats */}
-            <div className="grid grid-cols-3 gap-3 sm:gap-6 pt-2 border-t border-light-surface-container-low">
+            <div className="grid grid-cols-3 gap-3 sm:gap-6 pt-2 border-t border-white/15">
               <div>
-                <p className="font-headline text-headline-md tabular-nums text-light-on-surface">4,820+</p>
-                <p className="font-body text-body-sm text-light-on-surface-variant">Trained Teachers</p>
+                <p className="font-headline text-headline-md tabular-nums text-white">4,820+</p>
+                <p className="font-body text-body-sm text-primary-100">Trained Teachers</p>
               </div>
               <div>
-                <p className="font-headline text-headline-md tabular-nums text-light-on-surface">184</p>
-                <p className="font-body text-body-sm text-light-on-surface-variant">Training Videos</p>
+                <p className="font-headline text-headline-md tabular-nums text-white">184</p>
+                <p className="font-body text-body-sm text-primary-100">Training Videos</p>
               </div>
               <div>
-                <p className="font-headline text-headline-md tabular-nums text-light-on-surface">4.9/5</p>
-                <p className="font-body text-body-sm text-light-on-surface-variant">Educator Rating</p>
+                <p className="font-headline text-headline-md tabular-nums text-white">4.9/5</p>
+                <p className="font-body text-body-sm text-primary-100">Educator Rating</p>
               </div>
             </div>
           </div>
@@ -242,7 +242,7 @@ export const LandingPage: React.FC = () => {
           <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <h2 className="font-headline text-headline-lg text-light-on-surface">
-                Teacher Training Tracks
+                Explore the catalogue.
               </h2>
               <p className="font-body text-body-md text-light-on-surface-variant mt-1">
                 Choose a focus area to filter admin-curated training videos.
@@ -479,7 +479,7 @@ export const LandingPage: React.FC = () => {
           <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <h2 className="font-headline text-headline-lg text-light-on-surface">
-                EMRC Osmania University Master Trainers
+                Meet the master trainers.
               </h2>
               <p className="font-body text-body-md text-light-on-surface-variant mt-1">
                 Every training series is produced by EMRC, Osmania University, Hyderabad &amp;
@@ -541,11 +541,11 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Online, Offline, and Live Pricing */}
-      <section id="pricing" className="py-10 sm:py-12 border-t border-light-surface-container bg-light-surface-container-lowest">
+      <section id="pricing" className="py-10 sm:py-12 border-t border-light-surface-container bg-[#EBF3FB]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="mb-10 text-center max-w-2xl mx-auto">
             <h2 className="font-headline text-headline-lg text-light-on-surface">
-              Pay Per Training Format
+              Choose a training format.
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant mt-2">
               Choose how you want to access each teacher-training video: Online streaming, Offline
@@ -681,7 +681,7 @@ export const LandingPage: React.FC = () => {
                   Live Online Classrooms
                 </span>
                 <h2 className="font-headline text-headline-lg text-light-on-surface">
-                  Online Live Training Sessions
+                  Live training sessions.
                 </h2>
                 <p className="font-body text-body-md text-light-on-surface-variant mt-1">
                   Join live interactive EMRC coaching rooms with Q&amp;A chat or reserve your seat
