@@ -17,13 +17,29 @@ import { httpClient } from '../../services/api/httpClient';
 import { Course, Enrollment, User } from '../../types';
 import { downloadCsv } from '../../utils/format';
 
+interface StudentEnrollmentItem {
+  id?: string;
+  courseId: string;
+  courseTitle?: string;
+  format: string;
+  progressPercent: number;
+  enrolledAtUtc?: string;
+  completedAtUtc?: string | null;
+}
+
+interface StudentRecord extends User {
+  enrollmentCount?: number;
+  avgProgressPercent?: number;
+  enrollments?: StudentEnrollmentItem[];
+}
+
 export const AdminStudentsPage: React.FC = () => {
-  useDocumentTitle('Student Directory â€” EMRC Learning Hub Admin');
+  useDocumentTitle('Student Directory — EMRC Learning Hub Admin');
   const { showToast } = useToast();
 
-  const [students, setStudents] = useState<User[]>([]);
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [enrollmentsByStudent, setEnrollmentsByStudent] = useState<Record<string, Enrollment[]>>({});
+  const [students, setStudents] = useState<StudentRecord[]>([]);
+  const [courses] = useState<Course[]>([]);
+  const [enrollmentsByStudent, setEnrollmentsByStudent] = useState<Record<string, StudentEnrollmentItem[]>>({});
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'blocked'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -41,29 +57,22 @@ export const AdminStudentsPage: React.FC = () => {
   useEffect(() => {
     if (hasFetched.current) return;
     hasFetched.current = true;
-    Promise.all([httpClient.get<User[]>('/admin/students'), services.courses.getAll()])
-      .then(async ([studentsRes, allCourses]) => {
+    httpClient
+      .get<StudentRecord[]>('/admin/students')
+      .then((studentsRes) => {
         const studentList = studentsRes.data.map((s) => ({
           ...s,
           role: (s.role?.toLowerCase() ?? 'student') as User['role'],
           status: (s.status?.toLowerCase() ?? 'active') as User['status'],
         }));
-        const enrollmentEntries = await Promise.all(
-          studentList.map(async (s) => [s.id, await services.enrollments.getByTeacher(s.id)] as const)
+        const enrollmentMap = Object.fromEntries(
+          studentList.map((s) => [s.id, s.enrollments ?? []])
         );
         setStudents(studentList);
-        setCourses(allCourses);
-        setEnrollmentsByStudent(Object.fromEntries(enrollmentEntries));
+        setEnrollmentsByStudent(enrollmentMap);
       })
-      .catch(async () => {
-        const [allUsers, allCourses] = await Promise.all([services.teachers.getAll(), services.courses.getAll()]);
-        const studentList = allUsers.filter((u) => u.role === 'student');
-        const enrollmentEntries = await Promise.all(
-          studentList.map(async (s) => [s.id, await services.enrollments.getByTeacher(s.id)] as const)
-        );
-        setStudents(studentList);
-        setCourses(allCourses);
-        setEnrollmentsByStudent(Object.fromEntries(enrollmentEntries));
+      .catch(() => {
+        showToast('Unable to load students from server.', 'error');
       })
       .finally(() => {
         setLoading(false);
@@ -250,11 +259,12 @@ export const AdminStudentsPage: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-light-surface-container-low font-body text-body-md">
               {filtered.map((student) => {
-                const enr = enrollmentsByStudent[student.id] || [];
+                const enr = enrollmentsByStudent[student.id] || student.enrollments || [];
                 const avgProgress =
-                  enr.length > 0
+                  student.avgProgressPercent ??
+                  (enr.length > 0
                     ? Math.round(enr.reduce((s, e) => s + e.progressPercent, 0) / enr.length)
-                    : 0;
+                    : 0);
 
                 return (
                   <tr
@@ -456,12 +466,12 @@ export const AdminStudentsPage: React.FC = () => {
                     const course = courses.find((c) => c.id === enr.courseId);
                     return (
                       <div
-                        key={enr.id}
+                        key={enr.id ?? enr.courseId}
                         className="rounded border border-light-surface-container bg-light-surface-container-lowest p-3.5 flex flex-col gap-2"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <p className="font-title text-title-sm text-light-on-surface">
-                            {course?.title || enr.courseId}
+                            {enr.courseTitle || course?.title || enr.courseId}
                           </p>
                           <span className="rounded-full bg-light-primary-container px-2.5 py-0.5 font-label text-label-sm text-light-on-primary-container capitalize shrink-0">
                             {enr.format}

@@ -75,9 +75,9 @@ export const AdminReportsPage: React.FC = () => {
       const videoCount = lessons.filter((l) => l.type === 'video').length;
       const quizCount = lessons.filter((l) => l.type === 'quiz').length;
       const pdfCount = lessons.filter((l) => l.type === 'pdf').length;
-      const coursePurchases = purchases.filter((p) => p.courseId === course.id);
+      const coursePurchases = purchases.filter((p) => p.courseId === course.id && p.status === 'paid');
       const recordedRevenue = coursePurchases.reduce((s, p) => s + p.amount, 0);
-      const estimatedRevenue = course.enrolledCount * course.pricing.online + recordedRevenue;
+      const estimatedRevenue = recordedRevenue;
       const completionPct = Math.min(96, Math.max(54, 62 + ((idx * 9 + course.enrolledCount) % 33)));
 
       return {
@@ -314,7 +314,48 @@ export const AdminReportsPage: React.FC = () => {
               Combined Online, Offline Download, and Live Workshop sales
             </p>
           </div>
-          <MonthlyRevenueChart data={analytics.monthlyTrainingRevenue} />
+          <MonthlyRevenueChart
+            data={(() => {
+              if (analytics?.monthlyTrainingRevenue?.length) {
+                return analytics.monthlyTrainingRevenue;
+              }
+              const byMonth = purchases
+                .filter((p) => p.status === 'paid')
+                .reduce<Record<string, { online: number; offline: number; live: number; revenue: number }>>(
+                  (acc, p) => {
+                    const dateStr =
+                      (p as Purchase & { purchasedAtUtc?: string }).purchasedAtUtc || p.createdAt;
+                    const d = dateStr ? new Date(dateStr) : new Date();
+                    const month = d.toLocaleString('en-US', { month: 'short' });
+                    if (!acc[month]) acc[month] = { online: 0, offline: 0, live: 0, revenue: 0 };
+                    if (p.format === 'online') acc[month].online += p.amount;
+                    else if (p.format === 'offline') acc[month].offline += p.amount;
+                    else if (p.format === 'live') acc[month].live += p.amount;
+                    acc[month].revenue += p.amount;
+                    return acc;
+                  },
+                  {}
+                );
+              const entries = Object.entries(byMonth).map(([month, vals]) => ({ month, ...vals }));
+              if (entries.length > 0) return entries;
+              const a = analytics as (DashboardAnalytics & {
+                onlineRevenueInr?: number;
+                offlineRevenueInr?: number;
+                liveRevenueInr?: number;
+                grossRevenueInr?: number;
+              }) | null;
+              const currentMonth = new Date().toLocaleString('en-US', { month: 'short' });
+              return [
+                {
+                  month: currentMonth,
+                  online: a?.onlineRevenueInr ?? 0,
+                  offline: a?.offlineRevenueInr ?? 0,
+                  live: a?.liveRevenueInr ?? 0,
+                  revenue: a?.grossRevenueInr ?? 0,
+                },
+              ];
+            })()}
+          />
         </div>
 
         <div className="lg:col-span-6 rounded-md border border-light-surface-container bg-light-surface-container-lowest p-6 shadow-sm flex flex-col justify-between">

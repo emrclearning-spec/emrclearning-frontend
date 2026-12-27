@@ -49,7 +49,20 @@ export const AdminPaymentsPage: React.FC = () => {
   };
 
   if (loading) {
-    return (
+    const paidPurchases = purchases.filter((p) => p.status === 'paid');
+  const onlineRevenue = paidPurchases
+    .filter((p) => p.format === 'online')
+    .reduce((sum, p) => sum + p.amount, 0);
+  const offlineRevenue = paidPurchases
+    .filter((p) => p.format === 'offline')
+    .reduce((sum, p) => sum + p.amount, 0);
+  const liveRevenue = paidPurchases
+    .filter((p) => p.format === 'live')
+    .reduce((sum, p) => sum + p.amount, 0);
+  const totalRevenue = onlineRevenue + offlineRevenue + liveRevenue;
+  const pct = (val: number) => (totalRevenue > 0 ? Math.round((val / totalRevenue) * 100) : 0);
+
+  return (
       <AdminLayout pageTitle="Pricing & Revenue">
         <LoadingState />
       </AdminLayout>
@@ -57,6 +70,19 @@ export const AdminPaymentsPage: React.FC = () => {
   }
 
   const filtered = purchases.filter((p) => statusFilter === 'all' || p.status === statusFilter);
+
+  const paidPurchases = purchases.filter((p) => p.status === 'paid');
+  const onlineRevenue = paidPurchases
+    .filter((p) => p.format === 'online')
+    .reduce((sum, p) => sum + p.amount, 0);
+  const offlineRevenue = paidPurchases
+    .filter((p) => p.format === 'offline')
+    .reduce((sum, p) => sum + p.amount, 0);
+  const liveRevenue = paidPurchases
+    .filter((p) => p.format === 'live')
+    .reduce((sum, p) => sum + p.amount, 0);
+  const totalRevenue = onlineRevenue + offlineRevenue + liveRevenue;
+  const pct = (val: number) => (totalRevenue > 0 ? Math.round((val / totalRevenue) * 100) : 0);
 
   return (
     <AdminLayout pageTitle="Pricing & Revenue">
@@ -75,25 +101,31 @@ export const AdminPaymentsPage: React.FC = () => {
         <article className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-5 shadow-sm">
           <p className="font-label text-label-lg text-light-on-surface-variant">Online Video Revenue</p>
           <p className="font-headline text-headline-lg tabular-nums text-light-on-surface mt-2">
-            ₹5,62,000
+            {formatCurrency(onlineRevenue)}
           </p>
-          <p className="font-body text-body-sm text-success mt-1">45% of total sales</p>
+          <p className="font-body text-body-sm text-success mt-1">{pct(onlineRevenue)}% of total sales</p>
         </article>
 
         <article className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-5 shadow-sm">
           <p className="font-label text-label-lg text-light-on-surface-variant">
             Offline Download Revenue
           </p>
-          <p className="font-headline text-headline-lg tabular-nums text-light-primary mt-2">₹3,21,000</p>
-          <p className="font-body text-body-sm text-light-on-surface-variant mt-1">26% of total sales</p>
+          <p className="font-headline text-headline-lg tabular-nums text-light-primary mt-2">
+            {formatCurrency(offlineRevenue)}
+          </p>
+          <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
+            {pct(offlineRevenue)}% of total sales
+          </p>
         </article>
 
         <article className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-5 shadow-sm">
           <p className="font-label text-label-lg text-light-on-surface-variant">Live Training Revenue</p>
           <p className="font-headline text-headline-lg tabular-nums text-light-secondary mt-2">
-            ₹3,60,000
+            {formatCurrency(liveRevenue)}
           </p>
-          <p className="font-body text-body-sm text-light-on-surface-variant mt-1">29% of total sales</p>
+          <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
+            {pct(liveRevenue)}% of total sales
+          </p>
         </article>
 
         <article className="rounded-md border border-light-primary bg-light-surface-container-lowest p-5 shadow-sm flex flex-col justify-between gap-2">
@@ -191,7 +223,20 @@ export const AdminPaymentsPage: React.FC = () => {
                 const isDone = p.status === 'refunded';
                 const isReq = p.status === 'refund_requested';
 
-                return (
+                const paidPurchases = purchases.filter((p) => p.status === 'paid');
+  const onlineRevenue = paidPurchases
+    .filter((p) => p.format === 'online')
+    .reduce((sum, p) => sum + p.amount, 0);
+  const offlineRevenue = paidPurchases
+    .filter((p) => p.format === 'offline')
+    .reduce((sum, p) => sum + p.amount, 0);
+  const liveRevenue = paidPurchases
+    .filter((p) => p.format === 'live')
+    .reduce((sum, p) => sum + p.amount, 0);
+  const totalRevenue = onlineRevenue + offlineRevenue + liveRevenue;
+  const pct = (val: number) => (totalRevenue > 0 ? Math.round((val / totalRevenue) * 100) : 0);
+
+  return (
                   <tr key={p.id} className="hover:bg-light-surface-container-low/60 transition-colors">
                     <td className="px-5 py-3.5 font-mono text-mono-md text-light-on-surface-variant">
                       {p.reference}

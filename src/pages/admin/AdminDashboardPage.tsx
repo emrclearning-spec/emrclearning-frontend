@@ -41,23 +41,28 @@ export const AdminDashboardPage: React.FC = () => {
     );
   }
 
-  const totalTeachersCount = 4816 + users.filter((u) => u.role === 'teacher').length;
-  const totalUploadedCount = 178 + courses.length;
+  const a = analytics as DashboardAnalytics & {
+    activeTeachers?: number;
+    publishedCourses?: number;
+    pendingCourses?: number;
+    grossRevenueInr?: number;
+    activeLiveSessions?: number;
+    onlineRevenueInr?: number;
+    offlineRevenueInr?: number;
+    liveRevenueInr?: number;
+  };
+
+  const totalTeachersCount = a.activeTeachers ?? users.filter((u) => u.role === 'teacher').length;
+  const totalUploadedCount = a.publishedCourses ?? courses.length;
   const liveSalesSum = purchases.reduce((sum, p) => (p.status === 'paid' ? sum + p.amount : sum), 0);
-  const totalRevenueDisplay = 1235000 + liveSalesSum;
+  const totalRevenueDisplay = a.grossRevenueInr ?? liveSalesSum;
 
   return (
     <AdminLayout>
       <div className="animate-fade-in-up flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-headline text-headline-lg text-light-on-surface">
-            Training Platform Overview
-          </h1>
-          <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-            Upload courses, manage Teachers &amp; Students, configure pricing, and monitor
-            course-wise analytics.
-          </p>
-        </div>
+        <h1 className="font-headline text-headline-lg text-light-on-surface">
+          Training Platform Overview
+        </h1>
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             to="/admin/students"
@@ -109,13 +114,15 @@ export const AdminDashboardPage: React.FC = () => {
         <article className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-5 shadow-sm">
           <div className="flex items-center justify-between mb-2">
             <span className="font-label text-label-lg text-light-on-surface-variant">
-              Offline Downloads
+              Active Live Sessions
             </span>
             <DownloadCloud className="h-4 w-4 text-light-primary" />
           </div>
-          <p className="font-headline text-headline-lg tabular-nums text-light-on-surface">3,190</p>
+          <p className="font-headline text-headline-lg tabular-nums text-light-on-surface">
+            {a.activeLiveSessions ?? 0}
+          </p>
           <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
-            Active offline licenses
+            {a.pendingCourses ?? 0} pending courses
           </p>
         </article>
 
@@ -152,7 +159,42 @@ export const AdminDashboardPage: React.FC = () => {
               Manage Pricing
             </Link>
           </div>
-          <MonthlyRevenueChart data={analytics.monthlyTrainingRevenue} />
+          <MonthlyRevenueChart
+            data={(() => {
+              if (analytics.monthlyTrainingRevenue?.length) {
+                return analytics.monthlyTrainingRevenue;
+              }
+              const byMonth = purchases
+                .filter((p) => p.status === 'paid')
+                .reduce<Record<string, { online: number; offline: number; live: number; revenue: number }>>(
+                  (acc, p) => {
+                    const dateStr =
+                      (p as Purchase & { purchasedAtUtc?: string }).purchasedAtUtc || p.createdAt;
+                    const d = dateStr ? new Date(dateStr) : new Date();
+                    const month = d.toLocaleString('en-US', { month: 'short' });
+                    if (!acc[month]) acc[month] = { online: 0, offline: 0, live: 0, revenue: 0 };
+                    if (p.format === 'online') acc[month].online += p.amount;
+                    else if (p.format === 'offline') acc[month].offline += p.amount;
+                    else if (p.format === 'live') acc[month].live += p.amount;
+                    acc[month].revenue += p.amount;
+                    return acc;
+                  },
+                  {}
+                );
+              const entries = Object.entries(byMonth).map(([month, vals]) => ({ month, ...vals }));
+              if (entries.length > 0) return entries;
+              const currentMonth = new Date().toLocaleString('en-US', { month: 'short' });
+              return [
+                {
+                  month: currentMonth,
+                  online: a.onlineRevenueInr ?? 0,
+                  offline: a.offlineRevenueInr ?? 0,
+                  live: a.liveRevenueInr ?? 0,
+                  revenue: a.grossRevenueInr ?? 0,
+                },
+              ];
+            })()}
+          />
         </div>
 
         <div className="lg:col-span-5 rounded-md border border-light-surface-container bg-light-surface-container-lowest p-6 shadow-sm flex flex-col gap-4">
@@ -165,57 +207,69 @@ export const AdminDashboardPage: React.FC = () => {
               Edit Rates
             </Link>
           </div>
-          <div className="flex flex-col gap-3">
-            <div className="rounded border border-light-surface-container bg-light-surface p-4 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded bg-light-primary-container text-light-primary shrink-0">
-                  <PlayCircle className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="font-label text-label-lg text-light-on-surface">Online Streaming</p>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">
-                    Avg. {formatCurrency(analytics.formatBreakdown.onlineAvg)} / module
-                  </p>
-                </div>
-              </div>
-              <span className="font-mono text-mono-md tabular-nums font-semibold text-light-on-surface shrink-0">
-                {formatCurrency(analytics.formatBreakdown.onlineRevenue)}
-              </span>
-            </div>
+          <div className="flex flex-col gap-4">
+            {(() => {
+              const onlineRev = a.onlineRevenueInr ?? analytics.formatBreakdown?.onlineRevenue ?? 0;
+              const offlineRev = a.offlineRevenueInr ?? analytics.formatBreakdown?.offlineRevenue ?? 0;
+              const liveRev = a.liveRevenueInr ?? analytics.formatBreakdown?.liveRevenue ?? 0;
+              const formatTotal = onlineRev + offlineRev + liveRev;
+              const share = (val: number) => (formatTotal > 0 ? Math.round((val / formatTotal) * 100) : 0);
 
-            <div className="rounded border border-light-surface-container bg-light-surface p-4 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded bg-light-tertiary-container text-light-tertiary shrink-0">
-                  <DownloadCloud className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="font-label text-label-lg text-light-on-surface">Offline Download</p>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">
-                    Avg. {formatCurrency(analytics.formatBreakdown.offlineAvg)} / module
-                  </p>
-                </div>
-              </div>
-              <span className="font-mono text-mono-md tabular-nums font-semibold text-light-on-surface shrink-0">
-                {formatCurrency(analytics.formatBreakdown.offlineRevenue)}
-              </span>
-            </div>
+              return (
+                <>
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <p className="font-label text-label-lg text-light-on-surface">Online Streaming</p>
+                        <p className="font-body text-body-sm text-light-on-surface-variant">
+                          {share(onlineRev)}% share · Avg {formatCurrency(analytics.formatBreakdown?.onlineAvg ?? 0)}/module
+                        </p>
+                      </div>
+                      <span className="font-mono text-mono-md tabular-nums font-semibold text-light-on-surface shrink-0">
+                        {formatCurrency(onlineRev)}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-light-surface-container">
+                      <div className="h-2 rounded-full bg-light-primary" style={{ width: `${share(onlineRev)}%` }} />
+                    </div>
+                  </div>
 
-            <div className="rounded border border-light-surface-container bg-light-surface p-4 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded bg-light-secondary-container text-light-secondary shrink-0">
-                  <Radio className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="font-label text-label-lg text-light-on-surface">Live Training Sessions</p>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">
-                    Avg. {formatCurrency(analytics.formatBreakdown.liveAvg)} / seat
-                  </p>
-                </div>
-              </div>
-              <span className="font-mono text-mono-md tabular-nums font-semibold text-light-on-surface shrink-0">
-                {formatCurrency(analytics.formatBreakdown.liveRevenue)}
-              </span>
-            </div>
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <p className="font-label text-label-lg text-light-on-surface">Offline Download</p>
+                        <p className="font-body text-body-sm text-light-on-surface-variant">
+                          {share(offlineRev)}% share · Avg {formatCurrency(analytics.formatBreakdown?.offlineAvg ?? 0)}/module
+                        </p>
+                      </div>
+                      <span className="font-mono text-mono-md tabular-nums font-semibold text-light-on-surface shrink-0">
+                        {formatCurrency(offlineRev)}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-light-surface-container">
+                      <div className="h-2 rounded-full bg-light-tertiary" style={{ width: `${share(offlineRev)}%` }} />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <p className="font-label text-label-lg text-light-on-surface">Live Training Sessions</p>
+                        <p className="font-body text-body-sm text-light-on-surface-variant">
+                          {share(liveRev)}% share · Avg {formatCurrency(analytics.formatBreakdown?.liveAvg ?? 0)}/seat
+                        </p>
+                      </div>
+                      <span className="font-mono text-mono-md tabular-nums font-semibold text-light-on-surface shrink-0">
+                        {formatCurrency(liveRev)}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-light-surface-container">
+                      <div className="h-2 rounded-full bg-light-secondary" style={{ width: `${share(liveRev)}%` }} />
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
           </div>
         </div>
       </section>

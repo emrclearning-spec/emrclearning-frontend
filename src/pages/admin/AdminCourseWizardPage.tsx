@@ -21,6 +21,7 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AdminLayout } from '../../layouts/AdminLayout';
 import { getYoutubeThumbnail, STITCH_IMAGES } from '../../assets/images';
 import { AddLessonModal } from '../../components/modals/AddLessonModal';
 import { CurriculumItemPreviewModal } from '../../components/modals/CurriculumItemPreviewModal';
@@ -651,10 +652,9 @@ export const AdminCourseWizardPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface">
-      {/* Task Flow Header */}
-      <header className="sticky top-0 z-30 border-b border-light-surface-container bg-light-surface-container-lowest">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+    <AdminLayout pageTitle={isEditing ? 'Edit Course Studio' : 'New Course Studio'}>
+      <div className="flex flex-col gap-6">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
             <Link
               to="/admin/courses"
@@ -664,7 +664,7 @@ export const AdminCourseWizardPage: React.FC = () => {
               <span className="hidden sm:inline">Back to Courses</span>
               <span className="sm:hidden">Back</span>
             </Link>
-            <h1 className="font-headline text-title-md sm:text-title-lg text-light-on-surface truncate">
+            <h1 className="font-headline text-headline-md text-light-on-surface truncate">
               {isEditing ? 'Edit Course Studio' : 'New Course Studio'}
             </h1>
           </div>
@@ -679,7 +679,7 @@ export const AdminCourseWizardPage: React.FC = () => {
             </button>
           </div>
         </div>
-      </header>
+      </div>
 
       {/* Main Wizard Container */}
       <main className="flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6 sm:gap-8">
@@ -1748,6 +1748,6 @@ export const AdminCourseWizardPage: React.FC = () => {
           </div>
         </div>
       </Modal>
-    </div>
+    </AdminLayout>
   );
 };
