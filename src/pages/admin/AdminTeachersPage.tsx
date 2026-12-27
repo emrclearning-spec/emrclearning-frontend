@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, UserPlus } from 'lucide-react';
+import { Check, Copy, Mail, Search, UserPlus } from 'lucide-react';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadingState } from '../../components/ui/LoadingState';
 import { Modal } from '../../components/ui/Modal';
@@ -9,6 +9,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { AdminLayout } from '../../layouts/AdminLayout';
 import { services } from '../../services';
 import { httpClient } from '../../services/api/httpClient';
+import { BackendUserProfile, mapBackendUser } from '../../services/api/userMapper';
 import { User, UserRole } from '../../types';
 
 export const AdminTeachersPage: React.FC = () => {
@@ -25,18 +26,22 @@ export const AdminTeachersPage: React.FC = () => {
   const [newEmail, setNewEmail] = useState('');
   const [newSchool, setNewSchool] = useState('');
   const [newRole, setNewRole] = useState<UserRole>('teacher');
+  const [createdCredentials, setCreatedCredentials] = useState<{
+    name: string;
+    email: string;
+    role: UserRole;
+    password: string;
+    emailSent: boolean;
+  } | null>(null);
+  const [copiedPwd, setCopiedPwd] = useState(false);
 
   const hasFetched = useRef(false);
 
   const fetchTeachers = () =>
     httpClient
-      .get<User[]>('/admin/teachers')
+      .get<BackendUserProfile[]>('/admin/teachers')
       .then((res) => {
-        const normalized = res.data.map((u) => ({
-          ...u,
-          role: (u.role?.toLowerCase() ?? 'teacher') as UserRole,
-          status: (u.status?.toLowerCase() ?? 'active') as User['status'],
-        }));
+        const normalized = res.data.map(mapBackendUser);
         setUsers(normalized.filter((u) => u.role !== 'student'));
       })
       .catch(async () => {
@@ -89,23 +94,33 @@ export const AdminTeachersPage: React.FC = () => {
     e.preventDefault();
     if (!newName.trim() || !newEmail.trim()) return;
     try {
-      const { data } = await httpClient.post<User>('/admin/users', {
+      const result = await services.teachers.createUserWithCredentials({
         name: newName.trim(),
         email: newEmail.trim().toLowerCase(),
         school: newSchool.trim() || 'Osmania University, Hyderabad',
-        role: newRole === 'teacher_admin' ? 'TeacherAdmin' : newRole === 'admin' ? 'Admin' : 'Teacher',
+        subject: newRole === 'admin' ? 'Platform Administrator' : 'Higher Education Faculty',
+        role: newRole,
+        generatePassword: true,
+        sendCredentialsEmail: true,
       });
-      const created: User = {
-        ...data,
-        role: (data.role?.toLowerCase() ?? newRole) as UserRole,
-        status: (data.status?.toLowerCase() ?? 'active') as User['status'],
-      };
       setAddOpen(false);
       setNewName('');
       setNewEmail('');
       setNewSchool('');
       await fetchTeachers();
-      showToast(`Added ${created.name} to directory.`);
+      setCopiedPwd(false);
+      setCreatedCredentials({
+        name: result.user.name,
+        email: result.user.email,
+        role: result.user.role,
+        password: result.generatedPassword || '',
+        emailSent: result.emailSent,
+      });
+      showToast(
+        result.emailSent
+          ? `Added ${result.user.name} and emailed credentials to ${result.user.email}.`
+          : `Added ${result.user.name} with generated password.`
+      );
     } catch {
       showToast('Unable to create account.', 'error');
     }
@@ -342,6 +357,66 @@ export const AdminTeachersPage: React.FC = () => {
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(createdCredentials)}
+        onClose={() => setCreatedCredentials(null)}
+        title="Account Created & Credentials"
+      >
+        {createdCredentials && (
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center gap-2 rounded bg-light-surface-container-low px-3 py-2 text-body-sm text-light-on-surface">
+              <Mail className="h-4 w-4 text-light-primary shrink-0" />
+              <span>
+                {createdCredentials.emailSent
+                  ? `Login credentials were emailed to ${createdCredentials.email}.`
+                  : 'SMTP/Zoho is not configured yet—copy and share these credentials securely.'}
+              </span>
+            </div>
+
+            <div className="rounded border border-light-outline-variant bg-light-surface p-3 flex flex-col gap-2 text-body-sm">
+              <div>
+                <span className="font-label text-light-on-surface-variant">Name: </span>
+                <span className="font-medium text-light-on-surface">{createdCredentials.name}</span>
+              </div>
+              <div>
+                <span className="font-label text-light-on-surface-variant">Email: </span>
+                <span className="font-medium text-light-on-surface">{createdCredentials.email}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <div>
+                  <span className="font-label text-light-on-surface-variant">Generated Password: </span>
+                  <code className="rounded bg-light-surface-container px-2 py-0.5 font-mono text-label-md text-light-primary">
+                    {createdCredentials.password}
+                  </code>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(createdCredentials.password);
+                    setCopiedPwd(true);
+                    showToast('Password copied to clipboard.');
+                  }}
+                  className="inline-flex items-center gap-1 rounded border border-light-primary px-2.5 py-1 font-label text-label-sm text-light-primary hover:bg-light-primary hover:text-light-on-primary transition-colors"
+                >
+                  {copiedPwd ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copiedPwd ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setCreatedCredentials(null)}
+                className="rounded bg-light-primary px-4 py-2 font-label text-label-lg text-light-on-primary hover:bg-primary-800"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        )}
       </Modal>
     </AdminLayout>
   );

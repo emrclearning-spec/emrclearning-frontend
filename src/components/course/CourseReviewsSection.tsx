@@ -2,7 +2,17 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { MessageSquare, Star } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { CourseReview, reviewService } from '../../services/mock/reviewService';
+import { httpClient } from '../../services/api/httpClient';
+
+export interface CourseReview {
+  id: string;
+  courseId: string;
+  authorName: string;
+  authorRole: string;
+  rating: number;
+  comment: string;
+  createdAtLabel: string;
+}
 
 interface CourseReviewsSectionProps {
   courseId: string;
@@ -24,7 +34,10 @@ export const CourseReviewsSection: React.FC<CourseReviewsSectionProps> = ({
   const [comment, setComment] = useState('');
 
   useEffect(() => {
-    setReviews(reviewService.getByCourse(courseId));
+    httpClient
+      .get<CourseReview[]>(`/learning/courses/${courseId}/reviews`)
+      .then(({ data }) => setReviews(data))
+      .catch(() => setReviews([]));
   }, [courseId]);
 
   const stats = useMemo(() => {
@@ -36,23 +49,29 @@ export const CourseReviewsSection: React.FC<CourseReviewsSectionProps> = ({
     return { avg, total: baseReviewCount + reviews.length };
   }, [reviews, baseRating, baseReviewCount]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = comment.trim();
     if (!trimmed) return;
-    const roleLabel: CourseReview['authorRole'] =
-      user?.role === 'student' ? 'Student' : user?.role === 'admin' ? 'Admin' : 'Teacher';
-    const created = reviewService.addReview({
-      courseId,
-      authorName: user?.name || 'Guest Learner',
-      authorRole: roleLabel,
-      rating: selectedStars,
-      comment: trimmed,
-    });
-    setReviews((prev) => [created, ...prev]);
-    setComment('');
-    setSelectedStars(5);
-    showToast('Thank you! Your rating and review have been posted.');
+    if (!user) {
+      showToast('Please sign in to post a rating and review.', 'error');
+      return;
+    }
+    try {
+      const { data: created } = await httpClient.post<CourseReview>(
+        `/learning/courses/${courseId}/reviews`,
+        {
+          rating: selectedStars,
+          comment: trimmed,
+        }
+      );
+      setReviews((prev) => [created, ...prev]);
+      setComment('');
+      setSelectedStars(5);
+      showToast('Thank you! Your rating and review have been posted.');
+    } catch {
+      showToast('Unable to submit review right now.', 'error');
+    }
   };
 
   return (

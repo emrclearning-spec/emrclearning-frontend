@@ -11,6 +11,7 @@ import { PortalLayout } from '../../layouts/PortalLayout';
 import { services } from '../../services';
 import { LiveSession } from '../../types';
 import { formatCurrency } from '../../utils/format';
+import { sanitizeExternalUrl } from '../../utils/safeUrl';
 
 export const LiveSessionsPage: React.FC = () => {
   const { user } = useAuth();
@@ -168,11 +169,11 @@ export const LiveSessionsPage: React.FC = () => {
                     <span className="rounded-full bg-light-primary-container/60 px-2.5 py-0.5 font-label text-label-sm text-light-primary">
                       Platform: {session.streamPlatform || 'Zoom'}
                     </span>
-                    {session.meetingUrl && (
+                    {sanitizeExternalUrl(session.meetingUrl) && (
                       <a
-                        href={session.meetingUrl}
+                        href={sanitizeExternalUrl(session.meetingUrl)}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="font-label text-label-sm text-light-primary hover:underline"
                       >
                         Direct {session.streamPlatform || 'Meeting'} Link →

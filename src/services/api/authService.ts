@@ -1,9 +1,9 @@
 import axios from 'axios';
 import { User, UserRole } from '../../types';
 import { encryptPasswordForTransport } from '../../utils/passwordCrypto';
-import { STORAGE_KEYS, writeStorage } from '../../utils/storage';
-import { mockAuthService } from '../mock/authService';
+import { readStorage, STORAGE_KEYS, writeStorage } from '../../utils/storage';
 import { httpClient } from './httpClient';
+import { BackendUserProfile, mapBackendUser } from './userMapper';
 
 export interface RegisterPayload {
   name: string;
@@ -18,52 +18,14 @@ export interface RegisterPayload {
 interface BackendAuthResponse {
   accessToken: string;
   refreshToken: string;
-  user: {
-    id: string;
-    name: string;
-    email: string;
-    role: string;
-    school: string;
-    subject: string;
-    avatarUrl?: string;
-    initials: string;
-    bio: string;
-    status: string;
-    pdHoursTarget: number;
-    joinedAtUtc: string;
-  };
-}
-
-const LOCAL_OTP_STORAGE_KEY = 'emrc_local_otp_v1';
-
-function mapBackendUser(raw: BackendAuthResponse['user']): User {
-  const normalizedRole = raw.role?.toLowerCase();
-  const role: UserRole =
-    normalizedRole === 'admin'
-      ? 'admin'
-      : normalizedRole === 'teacheradmin' || normalizedRole === 'teacher_admin'
-      ? 'teacher_admin'
-      : normalizedRole === 'student'
-      ? 'student'
-      : 'teacher';
-
-  return {
-    id: raw.id,
-    name: raw.name,
-    email: raw.email,
-    role,
-    school: raw.school,
-    subject: raw.subject,
-    avatar: raw.avatarUrl,
-    initials: raw.initials,
-    bio: raw.bio,
-    status: raw.status?.toLowerCase() === 'blocked' ? 'blocked' : 'active',
-    joinedAt: raw.joinedAtUtc ? raw.joinedAtUtc.slice(0, 10) : new Date().toISOString().slice(0, 10),
-    pdHoursTarget: Number(raw.pdHoursTarget) || 30,
-  };
+  user: BackendUserProfile;
 }
 
 export const apiAuthService = {
+  getCurrentUser(): User | null {
+    return readStorage<User | null>(STORAGE_KEYS.AUTH_USER, null);
+  },
+
   async login(email: string, password: string): Promise<User> {
     const { encryptedPassword } = await encryptPasswordForTransport(password);
     try {
@@ -83,8 +45,19 @@ export const apiAuthService = {
         const detail = (err.response.data as { detail?: string })?.detail;
         throw new Error(detail || 'Invalid email or password.');
       }
-      return mockAuthService.login(email, password);
+      throw new Error('Unable to reach authentication server. Please try again.');
     }
+  },
+
+  async loginWithDemoRole(role: UserRole): Promise<User> {
+    const creds: Record<UserRole, { email: string; password: string }> = {
+      teacher: { email: 'kavitha.rao@osmania.ac.in', password: 'Teacher@123!' },
+      student: { email: 'arjun.sharma@osmania.ac.in', password: 'Student@123!' },
+      teacher_admin: { email: 'teacher.admin@emrc.osmania.ac.in', password: 'TeacherAdmin@123!' },
+      admin: { email: 'emrclearning@gmail.com', password: 'Emrclearning@2026' },
+    };
+    const target = creds[role];
+    return apiAuthService.login(target.email, target.password);
   },
 
   async sendRegistrationOtp(
@@ -103,12 +76,7 @@ export const apiAuthService = {
         const detail = (err.response.data as { detail?: string })?.detail;
         throw new Error(detail || 'Unable to send verification OTP.');
       }
-      const otp = String(Math.floor(100000 + Math.random() * 900000));
-      sessionStorage.setItem(
-        LOCAL_OTP_STORAGE_KEY,
-        JSON.stringify({ email: normalizedEmail, otp, expiresAt: Date.now() + 10 * 60_000 })
-      );
-      return { devPreviewOtp: otp };
+      throw new Error('Unable to reach OTP service.');
     }
   },
 
@@ -125,16 +93,7 @@ export const apiAuthService = {
         const detail = (err.response.data as { detail?: string })?.detail;
         throw new Error(detail || 'Invalid or expired OTP.');
       }
-      const raw = sessionStorage.getItem(LOCAL_OTP_STORAGE_KEY);
-      if (!raw) throw new Error('OTP expired or not requested. Please request a new OTP.');
-      const parsed = JSON.parse(raw) as { email: string; otp: string; expiresAt: number };
-      if (parsed.email !== normalizedEmail || Date.now() > parsed.expiresAt) {
-        throw new Error('OTP has expired. Please request a new OTP.');
-      }
-      if (parsed.otp !== otpCode.trim()) {
-        throw new Error('Invalid OTP code. Please check and try again.');
-      }
-      return true;
+      throw new Error('Unable to verify OTP with server.');
     }
   },
 
@@ -165,7 +124,7 @@ export const apiAuthService = {
       : { ...baseBody, password: payload.password };
 
     try {
-      const { data } = await httpClient.post<BackendAuthResponse | User>(endpoint, body);
+      const { data } = await httpClient.post<BackendAuthResponse | BackendUserProfile>(endpoint, body);
       if ('accessToken' in data && data.user) {
         localStorage.setItem('emrc_access_token_v1', data.accessToken);
         if (data.refreshToken) {
@@ -175,7 +134,9 @@ export const apiAuthService = {
         writeStorage(STORAGE_KEYS.AUTH_USER, mapped);
         return mapped;
       }
-      return data as User;
+      const mapped = mapBackendUser(data as BackendUserProfile);
+      writeStorage(STORAGE_KEYS.AUTH_USER, mapped);
+      return mapped;
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.status === 409) {
         throw new Error('User already exists');
@@ -184,11 +145,21 @@ export const apiAuthService = {
         const detail = (err.response.data as { detail?: string })?.detail;
         throw new Error(detail || 'Unable to register.');
       }
-      return mockAuthService.register({
-        ...payload,
-        subject: payload.subject?.trim() || (isStudent ? 'Sanskrit & IKS' : 'Higher Education Faculty'),
-      });
+      throw new Error('Unable to reach registration server.');
     }
+  },
+
+  async updateProfile(_userId: string, patch: Partial<User>): Promise<User> {
+    const { data } = await httpClient.put<BackendUserProfile>('/auth/me', {
+      name: patch.name,
+      school: patch.school,
+      subject: patch.subject,
+      bio: patch.bio,
+      pdHoursTarget: patch.pdHoursTarget,
+    });
+    const mapped = mapBackendUser(data);
+    writeStorage(STORAGE_KEYS.AUTH_USER, mapped);
+    return mapped;
   },
 
   logout(): void {
@@ -198,6 +169,6 @@ export const apiAuthService = {
     }
     localStorage.removeItem('emrc_access_token_v1');
     localStorage.removeItem('emrc_refresh_token_v1');
-    mockAuthService.logout();
+    localStorage.removeItem(STORAGE_KEYS.AUTH_USER);
   },
 };

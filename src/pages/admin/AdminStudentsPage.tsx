@@ -108,37 +108,31 @@ export const AdminStudentsPage: React.FC = () => {
   const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim() || !newEmail.trim()) return;
-    let created: User;
     try {
-      const { data } = await httpClient.post<User>('/admin/users', {
+      const result = await services.teachers.createUserWithCredentials({
         name: newName.trim(),
         email: newEmail.trim().toLowerCase(),
-        role: 'Student',
+        role: 'student',
         school: newSchool.trim() || 'Osmania University, Hyderabad',
         subject: newSubject.trim() || 'OU Degree Sanskrit & IKS',
+        generatePassword: true,
+        sendCredentialsEmail: true,
       });
-      created = {
-        ...data,
-        role: 'student',
-        status: (data.status?.toLowerCase() ?? 'active') as User['status'],
-      };
+      const created = result.user;
+      setStudents((prev) => [created, ...prev]);
+      setEnrollmentsByStudent((prev) => ({ ...prev, [created.id]: [] }));
+      setAddOpen(false);
+      setNewName('');
+      setNewEmail('');
+      setNewSchool('');
+      setNewSubject('');
+      const emailNote = result.emailSent
+        ? `Credentials emailed to ${created.email}.`
+        : `Generated password: ${result.generatedPassword}`;
+      showToast(`Added student ${created.name}. ${emailNote}`);
     } catch {
-      created = await services.teachers.addUser({
-        name: newName.trim(),
-        email: newEmail.trim(),
-        role: 'student',
-        school: newSchool.trim() || 'Osmania University, Hyderabad',
-        subject: newSubject.trim() || 'OU Degree Sanskrit & IKS',
-      });
+      showToast('Unable to add student.', 'error');
     }
-    setStudents((prev) => [created, ...prev]);
-    setEnrollmentsByStudent((prev) => ({ ...prev, [created.id]: [] }));
-    setAddOpen(false);
-    setNewName('');
-    setNewEmail('');
-    setNewSchool('');
-    setNewSubject('');
-    showToast(`Added student ${created.name} to directory.`);
   };
 
   const handleExportCsv = () => {

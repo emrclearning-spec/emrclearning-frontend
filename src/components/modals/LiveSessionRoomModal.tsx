@@ -13,6 +13,7 @@ import {
   VideoOff,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { sanitizeExternalUrl } from '../../utils/safeUrl';
 import { useToast } from '../../context/ToastContext';
 import { LiveSession } from '../../types';
 import { extractYoutubeId, sanitizeHttpUrl } from '../../utils/format';
@@ -206,9 +207,9 @@ export const LiveSessionRoomModal: React.FC<LiveSessionRoomModalProps> = ({
               </button>
 
               <a
-                href={externalMeetingUrl || `https://www.youtube.com/watch?v=${streamVideoId}`}
+                href={sanitizeExternalUrl(externalMeetingUrl) || `https://www.youtube.com/watch?v=${streamVideoId}`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-1.5 font-label text-label-md text-light-primary hover:border-light-primary"
               >
                 <ExternalLink className="h-4 w-4" />
