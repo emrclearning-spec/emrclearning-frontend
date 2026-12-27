@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Award, CheckCircle2, GraduationCap, PlayCircle, Sparkles, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { EMRC_CHANNEL_URL, STITCH_IMAGES } from '../../assets/images';
+import { PortalSignInCard } from '../../components/auth/PortalSignInCard';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { useAuth } from '../../context/AuthContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -111,6 +112,27 @@ export const TeacherLandingPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {!user && (
+        <section className="py-8 border-b border-light-surface-container bg-light-surface-container-low/50">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-7 flex flex-col gap-3">
+              <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-light-primary-container px-3 py-1 font-label text-label-sm text-light-primary">
+                Faculty &amp; Educator Access
+              </span>
+              <h2 className="font-headline text-headline-md text-light-on-surface">
+                Sign in to your Teacher Training Workspace
+              </h2>
+              <p className="font-body text-body-md text-light-on-surface-variant max-w-xl">
+                Access enrolled EMRC Osmania University PD courses, download offline learning packs, join Zoom/Google Meet sessions, and track your PD hours.
+              </p>
+            </div>
+            <div className="lg:col-span-5">
+              <PortalSignInCard portalRole="teacher" />
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Teacher-Targeted Courses */}
       <section className="py-10 sm:py-12">

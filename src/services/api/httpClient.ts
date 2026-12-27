@@ -31,18 +31,6 @@ httpClient.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
-
-  const raw = localStorage.getItem('learnhub_auth_user_v5');
-  if (raw) {
-    try {
-      const user = JSON.parse(raw) as { id?: string; role?: string };
-      if (user?.id) {
-        config.headers['X-Demo-User-Id'] = user.id;
-      }
-    } catch {
-      // ignore invalid session
-    }
-  }
   return config;
 });
 

@@ -77,6 +77,8 @@ export const AppRoutes: React.FC = () => {
       <Route path="/courses/:id" element={<CourseDetailsPage />} />
       <Route path="/preview/:id" element={<CourseLearningPlayerPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/teacher/login" element={<LoginPage defaultRole="teacher" />} />
+      <Route path="/student/login" element={<LoginPage defaultRole="student" />} />
       <Route path="/register" element={<RegisterPage />} />
 
       {/* Teacher Portal (Role: teacher) */}

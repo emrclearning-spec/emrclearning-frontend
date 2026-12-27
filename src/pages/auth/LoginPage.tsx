@@ -7,26 +7,18 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { UserRole } from '../../types';
 import { resetAllDemoStorage } from '../../utils/storage';
 
-export const LoginPage: React.FC = () => {
+export const LoginPage: React.FC<{ defaultRole?: UserRole }> = ({ defaultRole }) => {
   useDocumentTitle('Sign In — EMRC Learning Hub');
   const { login, loginWithDemoRole } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  const initialRole = (searchParams.get('role') as UserRole) || 'teacher';
+  const initialRole = (searchParams.get('role') as UserRole) || defaultRole || 'teacher';
   const redirectTarget = searchParams.get('redirect');
 
-  const [email, setEmail] = useState(
-    initialRole === 'admin'
-      ? 'emrc.admin@osmania.ac.in'
-      : initialRole === 'teacher_admin'
-      ? 'teacher.admin@emrc.osmania.ac.in'
-      : initialRole === 'student'
-      ? 'arjun.sharma@osmania.ac.in'
-      : 'kavitha.rao@osmania.ac.in'
-  );
-  const [password, setPassword] = useState(initialRole === 'admin' ? 'admin123' : 'password123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SANSKRIT_ACADEMY_URL, STITCH_IMAGES } from '../../assets/images';
+import { PortalSignInCard } from '../../components/auth/PortalSignInCard';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -233,6 +234,27 @@ export const StudentLandingPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {!user && (
+        <section className="py-8 border-b border-light-surface-container bg-light-surface-container-low/60">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-7 flex flex-col gap-3">
+              <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-light-tertiary-container px-3 py-1 font-label text-label-sm text-light-on-tertiary-container">
+                Student Portal Access
+              </span>
+              <h2 className="font-headline text-headline-md text-light-on-surface">
+                Sign in to your Student Learning Portal
+              </h2>
+              <p className="font-body text-body-md text-light-on-surface-variant max-w-xl">
+                Continue your OU Degree Semester I &amp; II Sanskrit lectures, Spoken Sanskrit (Prathama Deeksha), quizzes, and live doubt-clearing sessions.
+              </p>
+            </div>
+            <div className="lg:col-span-5">
+              <PortalSignInCard portalRole="student" />
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Student Courses */}
       <section className="py-10 sm:py-12 border-t border-light-surface-container bg-light-surface-container-lowest">
