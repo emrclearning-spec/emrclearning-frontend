@@ -155,7 +155,7 @@ export const StudentLayout: React.FC<StudentLayoutProps> = ({
             type="button"
             onClick={() => {
               logout();
-              navigate('/login?role=student');
+              navigate('/');
             }}
             className="flex items-center gap-3 rounded-lg px-3.5 py-2.5 font-label text-label-lg text-slate-300 hover:bg-white/10 hover:text-rose-300 transition-colors text-left"
           >

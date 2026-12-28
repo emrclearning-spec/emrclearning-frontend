@@ -32,7 +32,7 @@ export const WeeklyActivityChart: React.FC<{ data: WeeklyPoint[] }> = ({ data })
             formatter={(value: number) => [`${value.toFixed(1)} hrs`, 'PD Training']}
           />
           <Bar dataKey="hours" radius={[6, 6, 0, 0]} maxBarSize={42}>
-            {data.map((_, index) => (
+            {(data ?? []).map((_, index) => (
               <Cell key={`cell-${index}`} fill={BAR_COLORS[index % BAR_COLORS.length]} />
             ))}
             <LabelList

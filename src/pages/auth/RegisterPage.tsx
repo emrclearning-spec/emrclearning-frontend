@@ -3,6 +3,7 @@ import { ArrowRight, Building2, GraduationCap, KeyRound, Lock, Mail, ShieldCheck
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { PublicLayout } from '../../layouts/PublicLayout';
 import { apiAuthService } from '../../services/api/authService';
 
 export const RegisterPage: React.FC = () => {
@@ -88,8 +89,9 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50/70 via-light-surface to-light-tertiary-container/30 flex flex-col justify-center py-12 px-4 sm:px-6">
-      <div className="animate-fade-in-up mx-auto w-full max-w-md flex flex-col gap-6">
+    <PublicLayout showSearch={false}>
+      <div className="flex-1 bg-gradient-to-br from-primary-50/70 via-light-surface to-light-tertiary-container/30 flex flex-col justify-center py-12 px-4 sm:px-6">
+        <div className="animate-fade-in-up mx-auto w-full max-w-md flex flex-col gap-6">
         <div className="text-center flex flex-col items-center gap-3">
           <Link to="/" className="inline-flex items-center gap-2.5">
             <span className="inline-flex h-10 w-10 items-center justify-center rounded bg-light-primary text-light-on-primary shadow-sm">
@@ -303,6 +305,7 @@ export const RegisterPage: React.FC = () => {
           </p>
         </div>
       </div>
-    </div>
+      </div>
+    </PublicLayout>
   );
 };

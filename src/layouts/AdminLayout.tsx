@@ -214,7 +214,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             type="button"
             onClick={() => {
               logout();
-              navigate('/login');
+              navigate('/');
             }}
             className="flex items-center gap-3 rounded px-3.5 py-2.5 font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-error transition-colors text-left"
           >

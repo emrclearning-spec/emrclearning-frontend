@@ -40,6 +40,37 @@ export const LandingPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [activeTab, setActiveTab] = useState<'featured' | 'popular' | 'trending'>('featured');
   const [searchQuery, setSearchQuery] = useState('');
+  const [heroSlideIdx, setHeroSlideIdx] = useState(0);
+
+  const heroSlides = useMemo(() => {
+    const base = [
+      {
+        id: 'crs-1',
+        title: '@EmrcOsmania · Online, Offline & Live',
+        subtitle: 'EMRC OU Hyderabad playlists & video training modules',
+        thumbnail: STITCH_IMAGES.heroTraining,
+        badge: 'Live & On-Demand · 4-Quadrant Modules',
+      },
+      ...courses.slice(0, 4).map((c) => ({
+        id: c.id,
+        title: c.title,
+        subtitle: c.instructorName || 'EMRC Osmania University',
+        thumbnail: c.thumbnail,
+        badge: `${c.category} · ${c.duration}`,
+      })),
+    ];
+    return base;
+  }, [courses]);
+
+  useEffect(() => {
+    if (heroSlides.length <= 1) return;
+    const timer = setInterval(() => {
+      setHeroSlideIdx((prev) => (prev + 1) % heroSlides.length);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [heroSlides.length]);
+
+  const currentHero = heroSlides[heroSlideIdx % heroSlides.length] || heroSlides[0];
 
   useEffect(() => {
     services.courses.getPublished('teacher').then(setCourses);
@@ -74,31 +105,55 @@ export const LandingPage: React.FC = () => {
   return (
     <PublicLayout searchQuery={searchQuery} onSearchChange={setSearchQuery} portalMode="teacher">
       {/* Hero Section */}
-      <section className="border-b border-light-surface-container bg-gradient-to-br from-[#082C59] via-[#0B3B75] to-[#134E96] text-white py-8 sm:py-12 lg:py-16">
+      <section className="border-b border-light-surface-container bg-gradient-to-br from-[#F8FAFF] via-[#F1F5FF] to-[#EEF2FF] text-light-on-surface py-8 sm:py-12 lg:py-16">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 sm:gap-10 px-4 sm:px-6 lg:grid-cols-12">
           <div className="lg:col-span-6 flex flex-col gap-6">
-            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/10 border border-white/20 px-3.5 py-1.5 text-white">
-              <Sparkles className="h-4 w-4 text-primary-100" aria-hidden="true" />
+            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white border border-light-outline-variant/60 px-3.5 py-1.5 text-light-on-surface-variant shadow-sm">
+              <Sparkles className="h-4 w-4 text-[#4F46E5]" aria-hidden="true" />
               <span className="font-label text-label-md">
-                EMRC · Osmania University, Hyderabad · Faculty Training
+                EMRC · Osmania University, Hyderabad · Faculty &amp; Student Portal
               </span>
             </span>
 
-            <h1 className="font-headline text-display-lg-mobile lg:text-display-lg text-balance text-white">
-              Elevate Your Teaching.{' '}
-              <span className="italic text-primary-100 block">Empower Every Classroom.</span>
+            <h1 className="font-headline text-display-lg-mobile lg:text-display-lg text-balance text-slate-900">
+              Empowering Educators.{' '}
+              <span className="bg-gradient-to-r from-[#4F46E5] to-[#6366F1] bg-clip-text text-transparent block">
+                Inspiring Every Learner.
+              </span>
             </h1>
 
-            <p className="font-body text-body-lg text-pretty max-w-prose text-primary-100">
-              Faculty &amp; educator development powered by Educational Multimedia Research Centre
-              (EMRC), Osmania University, Hyderabad. Stream EMRC 4-quadrant video lectures
-              online, save modules offline, or join live workshops.
+            <p className="font-body text-body-lg text-pretty max-w-prose text-slate-600">
+              Official digital learning hub by Educational Multimedia Research Centre (EMRC),
+              Osmania University. Stream 4-quadrant faculty workshops and degree courses online,
+              download offline, or join live sessions.
             </p>
+
+            {/* Quick Audience Filter Pills */}
+            <div className="inline-flex w-fit items-center gap-1 rounded-full bg-slate-200/70 p-1">
+              <Link
+                to="/for-teachers"
+                className="rounded-full bg-white px-3.5 py-1 font-label text-label-md text-slate-900 shadow-sm"
+              >
+                All Courses
+              </Link>
+              <Link
+                to="/for-teachers"
+                className="rounded-full px-3.5 py-1 font-label text-label-md text-slate-600 hover:text-slate-900 transition-colors"
+              >
+                For Teachers
+              </Link>
+              <Link
+                to="/for-students"
+                className="rounded-full px-3.5 py-1 font-label text-label-md text-slate-600 hover:text-slate-900 transition-colors"
+              >
+                For Students
+              </Link>
+            </div>
 
             {/* Hero Search Bar */}
             <form
               onSubmit={handleHeroSearchSubmit}
-              className="flex flex-col sm:flex-row gap-2 rounded-xl bg-white p-1.5 shadow-md"
+              className="flex flex-col sm:flex-row gap-2 rounded-xl border border-light-outline-variant/60 bg-white p-1.5 shadow-sm"
             >
               <div className="relative flex-1 flex items-center">
                 <span aria-hidden="true" className="pointer-events-none absolute left-3.5 text-light-outline">
@@ -108,31 +163,31 @@ export const LandingPage: React.FC = () => {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search by training title or topic"
+                  placeholder="Search faculty workshops, degree subjects, or Sanskrit..."
                   className="w-full rounded-lg bg-transparent pl-10 pr-4 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-100 px-6 py-2.5 text-[#082C59] shadow-sm transition-colors hover:bg-primary-200"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#4F46E5] to-[#6366F1] px-6 py-2.5 text-white shadow-sm transition-opacity hover:opacity-95"
               >
-                <span className="font-label text-label-lg">Find Trainings</span>
+                <span className="font-label text-label-lg">Explore →</span>
               </button>
             </form>
 
             {/* Trust Stats */}
-            <div className="grid grid-cols-3 gap-3 sm:gap-6 pt-2 border-t border-white/15">
+            <div className="grid grid-cols-3 gap-3 sm:gap-6 pt-3 border-t border-slate-200">
               <div>
-                <p className="font-headline text-headline-md tabular-nums text-white">4,820+</p>
-                <p className="font-body text-body-sm text-primary-100">Trained Teachers</p>
+                <p className="font-headline text-headline-md tabular-nums text-slate-900">4,820+</p>
+                <p className="font-body text-body-sm text-slate-600">Teachers &amp; Students</p>
               </div>
-              <div>
-                <p className="font-headline text-headline-md tabular-nums text-white">184</p>
-                <p className="font-body text-body-sm text-primary-100">Training Videos</p>
+              <div className="border-l border-slate-200 pl-3 sm:pl-6">
+                <p className="font-headline text-headline-md tabular-nums text-slate-900">184</p>
+                <p className="font-body text-body-sm text-slate-600">4-Quadrant Modules</p>
               </div>
-              <div>
-                <p className="font-headline text-headline-md tabular-nums text-white">4.9/5</p>
-                <p className="font-body text-body-sm text-primary-100">Educator Rating</p>
+              <div className="border-l border-slate-200 pl-3 sm:pl-6">
+                <p className="font-headline text-headline-md tabular-nums text-slate-900">4.9 ★</p>
+                <p className="font-body text-body-sm text-slate-600">Academic Rating</p>
               </div>
             </div>
           </div>
@@ -149,15 +204,15 @@ export const LandingPage: React.FC = () => {
             <div className="relative overflow-hidden rounded-xl border border-light-surface-container bg-light-surface-container-low shadow-md">
               <div className="relative">
                 <SafeImage
-                  src={STITCH_IMAGES.heroTraining}
-                  alt="Teacher completing professional development training on a laptop"
-                  className="h-56 sm:h-80 lg:h-96 w-full object-cover"
+                  src={currentHero.thumbnail}
+                  alt={currentHero.title}
+                  className="h-56 sm:h-80 lg:h-96 w-full object-cover transition-all duration-500"
                 />
                 <span className="absolute top-3 left-3 rounded-full bg-slate-900/65 backdrop-blur-sm px-3 py-1 font-label text-label-sm text-white">
-                  Live &amp; On-Demand · 4-Quadrant Modules
+                  {currentHero.badge}
                 </span>
                 <Link
-                  to="/preview/crs-1"
+                  to={`/preview/${currentHero.id}`}
                   aria-label="Preview Player"
                   className="absolute inset-0 flex items-center justify-center group"
                 >
@@ -165,6 +220,21 @@ export const LandingPage: React.FC = () => {
                     <PlayCircle className="h-9 w-9" />
                   </span>
                 </Link>
+                {heroSlides.length > 1 && (
+                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-slate-900/50 backdrop-blur-sm px-2.5 py-1">
+                    {heroSlides.map((s, idx) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setHeroSlideIdx(idx)}
+                        aria-label={`Show slide ${idx + 1}`}
+                        className={`h-2 rounded-full transition-all ${
+                          idx === heroSlideIdx ? 'w-5 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="border-t border-light-surface-container bg-light-surface-container-lowest p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">
@@ -172,17 +242,17 @@ export const LandingPage: React.FC = () => {
                     <PlayCircle className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="font-title text-title-md text-light-on-surface">
-                      @EmrcOsmania · Online, Offline &amp; Live
+                    <p className="font-title text-title-md text-light-on-surface truncate">
+                      {currentHero.title}
                     </p>
-                    <p className="font-body text-body-sm text-light-on-surface-variant">
-                      EMRC OU Hyderabad playlists &amp; video training modules
+                    <p className="font-body text-body-sm text-light-on-surface-variant truncate">
+                      {currentHero.subtitle}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-4 shrink-0">
                   <Link
-                    to="/preview/crs-1"
+                    to={`/preview/${currentHero.id}`}
                     className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary hover:underline"
                   >
                     <PlayCircle className="h-4 w-4" aria-hidden="true" />
@@ -285,150 +355,6 @@ export const LandingPage: React.FC = () => {
               );
             })}
           </div>
-        </div>
-      </section>
-
-      {/* Featured & Popular Training Videos */}
-      <section id="featured" className="py-10 sm:py-12 border-t border-light-surface-container bg-light-surface-container-lowest">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 className="font-headline text-headline-lg text-light-on-surface">
-                Featured Teacher Trainings
-              </h2>
-              <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-                Available for Online streaming, Offline download, or Live interactive cohorts.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 rounded bg-light-surface-container-low p-1 w-fit">
-              {(
-                [
-                  { id: 'featured', label: 'Featured' },
-                  { id: 'popular', label: 'Most Popular' },
-                  { id: 'trending', label: 'Live Soon' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`rounded px-3.5 py-1.5 font-label text-label-lg transition-colors ${
-                    activeTab === tab.id
-                      ? 'bg-light-surface-container-lowest text-light-primary shadow-sm'
-                      : 'text-light-on-surface-variant hover:text-light-on-surface'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {filteredCourses.length === 0 ? (
-            <EmptyState
-              title="No trainings match your filter"
-              description="Try clearing your search query or selecting All Tracks."
-              action={
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedCategory('all');
-                    setSearchQuery('');
-                  }}
-                  className="rounded bg-light-primary px-4 py-2 font-label text-label-lg text-light-on-primary"
-                >
-                  Reset Filters
-                </button>
-              }
-            />
-          ) : (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 items-stretch">
-              {filteredCourses.map((course) => {
-                const badgeStyle =
-                  course.badgeTone === 'secondary'
-                    ? 'bg-light-secondary text-light-on-secondary'
-                    : course.badgeTone === 'success'
-                    ? 'bg-success text-on-success'
-                    : 'bg-light-primary text-light-on-primary';
-
-                return (
-                  <article
-                    key={course.id}
-                    className="group flex flex-col overflow-hidden rounded-md border border-light-surface-container bg-light-surface-container-lowest shadow-sm transition-all duration-state-change hover:-translate-y-0.5 hover:shadow-md h-full"
-                  >
-                    <Link to={`/courses/${course.id}`} className="block relative overflow-hidden">
-                      <SafeImage
-                        src={course.thumbnail}
-                        alt={course.title}
-                        className="h-44 w-full object-cover"
-                      />
-                      <span
-                        className={`absolute left-3 top-3 inline-flex items-center rounded-full px-2.5 py-1 font-label text-label-md ${badgeStyle}`}
-                      >
-                        {course.badgeLabel}
-                      </span>
-                    </Link>
-
-                    <div className="flex flex-1 flex-col justify-between p-5 gap-4">
-                      <div className="flex flex-col gap-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            className={`font-label text-label-md ${
-                              course.badgeTone === 'secondary'
-                                ? 'text-light-secondary'
-                                : 'text-light-primary'
-                            }`}
-                          >
-                            {course.categoryName}
-                          </span>
-                          <span className="font-mono text-mono-md tabular-nums text-light-on-surface-variant">
-                            {course.durationLabel}
-                          </span>
-                        </div>
-
-                        <Link
-                          to={`/courses/${course.id}`}
-                          className="font-title text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors"
-                        >
-                          {course.title}
-                        </Link>
-                        <p className="font-body text-body-sm text-light-on-surface-variant">
-                          {course.trainerName} · {course.subtitle}
-                        </p>
-
-                        <div className="flex items-center gap-1.5 pt-1">
-                          <span className="font-label text-label-lg tabular-nums text-light-on-surface">
-                            {course.rating.toFixed(1)}
-                          </span>
-                          <Star className="h-4 w-4 text-warning fill-warning" aria-hidden="true" />
-                          <span className="font-body text-body-sm tabular-nums text-light-on-surface-variant">
-                            ({course.enrolledCount} teachers)
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between border-t border-light-surface-container-low pt-4">
-                        <div className="flex items-baseline gap-2">
-                          <span className="font-headline text-headline-md tabular-nums text-light-on-surface">
-                            {formatCurrency(course.pricing.online)}
-                          </span>
-                          <span className="font-body text-body-sm text-light-on-surface-variant">
-                            Online · {formatCurrency(course.pricing.offline)} Offline
-                          </span>
-                        </div>
-                        <Link
-                          to={`/courses/${course.id}`}
-                          className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2 font-label text-label-lg text-light-on-surface hover:border-light-primary hover:text-light-primary transition-colors"
-                        >
-                          Select Format
-                        </Link>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
         </div>
       </section>
 

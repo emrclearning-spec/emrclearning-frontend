@@ -72,26 +72,29 @@ export const StudentLandingPage: React.FC = () => {
   return (
     <PublicLayout searchQuery={searchQuery} onSearchChange={setSearchQuery} portalMode="student">
       {/* Student Hero */}
-      <section className="border-b border-light-surface-container bg-gradient-to-br from-[#0D4F4B] via-[#0F766E] to-[#0B3B75] text-white py-10 sm:py-14">
+      <section className="border-b border-light-surface-container bg-gradient-to-br from-[#F8FAFF] via-[#F1F5FF] to-[#EEF2FF] text-light-on-surface py-10 sm:py-14">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 sm:px-6 lg:grid-cols-12">
           <div className="lg:col-span-7 flex flex-col gap-5 animate-fade-in-up">
-            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/15 border border-white/25 px-3.5 py-1.5 font-label text-label-md text-white">
-              <Sparkles className="h-4 w-4 text-teal-200" aria-hidden="true" />
+            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white border border-light-outline-variant/60 px-3.5 py-1.5 font-label text-label-md text-light-on-surface-variant shadow-sm">
+              <Sparkles className="h-4 w-4 text-[#4F46E5]" aria-hidden="true" />
               <span>Student Portal · EMRC &amp; Osmania University</span>
             </span>
 
-            <h1 className="font-headline text-display-lg-mobile lg:text-display-lg text-balance text-white">
-              Subject-Wise Video Learning for University Students.
+            <h1 className="font-headline text-display-lg-mobile lg:text-display-lg text-balance text-slate-900">
+              Subject-Wise Video Learning{' '}
+              <span className="bg-gradient-to-r from-[#4F46E5] to-[#6366F1] bg-clip-text text-transparent block">
+                for University Students.
+              </span>
             </h1>
 
-            <p className="font-body text-body-lg text-pretty max-w-prose text-teal-50/90">
+            <p className="font-body text-body-lg text-pretty max-w-prose text-slate-600">
               Organized by degree subject for clear, distraction-free study.{' '}
-              <strong className="text-white">Sanskrit</strong> is now live in partnership with{' '}
+              <strong className="text-slate-900">Sanskrit</strong> is now live in partnership with{' '}
               <a
                 href={SANSKRIT_ACADEMY_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="text-teal-200 underline hover:text-white"
+                className="text-[#4F46E5] underline hover:text-indigo-700"
               >
                 Sanskrit Academy OU
               </a>{' '}
@@ -106,7 +109,7 @@ export const StudentLandingPage: React.FC = () => {
                     ? '/student/subjects'
                     : '/login?role=student'
                 }
-                className="inline-flex items-center gap-2 rounded bg-white px-5 py-3 font-label text-label-lg text-[#0D4F4B] shadow-md hover:bg-teal-50 transition-colors"
+                className="inline-flex items-center gap-2 rounded bg-light-primary px-5 py-3 font-label text-label-lg text-light-on-primary shadow-sm hover:bg-primary-800 transition-colors"
               >
                 <GraduationCap className="h-5 w-5" />
                 <span>
@@ -117,7 +120,7 @@ export const StudentLandingPage: React.FC = () => {
               </Link>
               <Link
                 to="/register?role=student"
-                className="inline-flex items-center gap-2 rounded border border-white/35 bg-white/10 px-5 py-3 font-label text-label-lg text-white hover:bg-white/20 transition-colors"
+                className="inline-flex items-center gap-2 rounded border border-light-outline-variant bg-light-surface-container-lowest px-5 py-3 font-label text-label-lg text-light-on-surface hover:border-light-primary transition-colors"
               >
                 <span>Register as Student</span>
               </Link>
@@ -153,6 +156,26 @@ export const StudentLandingPage: React.FC = () => {
         </div>
       </section>
 
+      {!user && (
+        <section className="py-8 border-b border-light-surface-container bg-light-surface-container-low/60">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-7 flex flex-col gap-3">
+              <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-light-tertiary-container px-3 py-1 font-label text-label-sm text-light-on-tertiary-container">
+                Student Portal Access
+              </span>
+              <h2 className="font-headline text-headline-md text-light-on-surface">
+                Sign in to your Student Learning Portal
+              </h2>
+              <p className="font-body text-body-md text-light-on-surface-variant max-w-xl">
+                Continue your OU Degree Semester I &amp; II Sanskrit lectures, Spoken Sanskrit (Prathama Deeksha), quizzes, and live doubt-clearing sessions.
+              </p>
+            </div>
+            <div className="lg:col-span-5">
+              <PortalSignInCard portalRole="student" />
+            </div>
+          </div>
+        </section>
+      )}
       {/* Subject Directory: Sanskrit Live + Upcoming Subjects */}
       <section className="py-10 sm:py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -235,26 +258,6 @@ export const StudentLandingPage: React.FC = () => {
         </div>
       </section>
 
-      {!user && (
-        <section className="py-8 border-b border-light-surface-container bg-light-surface-container-low/60">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-7 flex flex-col gap-3">
-              <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-light-tertiary-container px-3 py-1 font-label text-label-sm text-light-on-tertiary-container">
-                Student Portal Access
-              </span>
-              <h2 className="font-headline text-headline-md text-light-on-surface">
-                Sign in to your Student Learning Portal
-              </h2>
-              <p className="font-body text-body-md text-light-on-surface-variant max-w-xl">
-                Continue your OU Degree Semester I &amp; II Sanskrit lectures, Spoken Sanskrit (Prathama Deeksha), quizzes, and live doubt-clearing sessions.
-              </p>
-            </div>
-            <div className="lg:col-span-5">
-              <PortalSignInCard portalRole="student" />
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* Student Courses */}
       <section className="py-10 sm:py-12 border-t border-light-surface-container bg-light-surface-container-lowest">

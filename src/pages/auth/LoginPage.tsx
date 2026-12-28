@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { PublicLayout } from '../../layouts/PublicLayout';
 import { UserRole } from '../../types';
 import { resetAllDemoStorage } from '../../utils/storage';
 
@@ -14,7 +15,9 @@ export const LoginPage: React.FC<{ defaultRole?: UserRole }> = ({ defaultRole })
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  const initialRole = (searchParams.get('role') as UserRole) || defaultRole || 'teacher';
+  const initialRoleParam = (searchParams.get('role') as UserRole) || defaultRole || 'teacher';
+  const [selectedRole, setSelectedRole] = useState<UserRole>(initialRoleParam);
+  const initialRole = selectedRole;
   const redirectTarget = searchParams.get('redirect');
 
   const [email, setEmail] = useState('');
@@ -80,8 +83,9 @@ export const LoginPage: React.FC<{ defaultRole?: UserRole }> = ({ defaultRole })
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50/70 via-light-surface to-light-tertiary-container/30 flex flex-col justify-center py-12 px-4 sm:px-6">
-      <div className="animate-fade-in-up mx-auto w-full max-w-md flex flex-col gap-6">
+    <PublicLayout showSearch={false}>
+      <div className="flex-1 bg-gradient-to-br from-primary-50/70 via-light-surface to-light-tertiary-container/30 flex flex-col justify-center py-12 px-4 sm:px-6">
+        <div className="animate-fade-in-up mx-auto w-full max-w-md flex flex-col gap-6">
         <div className="text-center flex flex-col items-center gap-3">
           <Link to="/" className="inline-flex items-center gap-2.5">
             <span className="inline-flex h-10 w-10 items-center justify-center rounded bg-light-primary text-light-on-primary shadow-sm">
@@ -102,6 +106,32 @@ export const LoginPage: React.FC<{ defaultRole?: UserRole }> = ({ defaultRole })
         </div>
 
         <div className="rounded-lg border border-light-surface-container bg-light-surface-container-lowest p-6 sm:p-8 shadow-sm flex flex-col gap-6">
+          {initialRole !== 'admin' && (
+            <div className="grid grid-cols-2 rounded-lg border border-light-surface-container bg-light-surface p-1">
+              <button
+                type="button"
+                onClick={() => setSelectedRole('teacher')}
+                className={`rounded-md py-2 font-label text-label-md transition-colors ${
+                  selectedRole === 'teacher'
+                    ? 'bg-light-primary text-light-on-primary shadow-sm'
+                    : 'text-light-on-surface-variant hover:text-light-on-surface'
+                }`}
+              >
+                Teacher Login
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedRole('student')}
+                className={`rounded-md py-2 font-label text-label-md transition-colors ${
+                  selectedRole === 'student'
+                    ? 'bg-light-primary text-light-on-primary shadow-sm'
+                    : 'text-light-on-surface-variant hover:text-light-on-surface'
+                }`}
+              >
+                Student Login
+              </button>
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {error && (
               <div className="rounded border border-light-error bg-light-error-container px-4 py-3 font-body text-body-sm text-light-on-error-container">
@@ -217,8 +247,11 @@ export const LoginPage: React.FC<{ defaultRole?: UserRole }> = ({ defaultRole })
             {initialRole !== 'admin' && (
               <span>
                 {initialRole === 'student' ? 'New student?' : 'New educator?'}{' '}
-                <Link to="/register" className="font-label text-label-lg text-light-primary hover:underline">
-                  Create account
+                <Link
+                  to={initialRole === 'student' ? '/register?role=student' : '/register?role=teacher'}
+                  className="font-label text-label-lg text-light-primary hover:underline"
+                >
+                  {initialRole === 'student' ? 'Register as Student' : 'Register as Teacher'}
                 </Link>
               </span>
             )}
@@ -240,5 +273,6 @@ export const LoginPage: React.FC<{ defaultRole?: UserRole }> = ({ defaultRole })
         </p>
       </div>
     </div>
+    </PublicLayout>
   );
 };
