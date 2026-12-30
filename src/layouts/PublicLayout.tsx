@@ -160,7 +160,7 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
                 </span>
               )}
             </button>
-            {!user && (
+            {!user ? (
               <button
                 type="button"
                 onClick={() =>
@@ -168,12 +168,27 @@ export const PublicLayout: React.FC<PublicLayoutProps> = ({
                     resolvedMode === 'student' ? '/login?role=student' : '/login?role=teacher'
                   )
                 }
-                className="inline-flex items-center justify-center rounded bg-light-primary px-2 sm:px-4 py-1.5 sm:py-2 text-light-on-primary shadow-sm transition-colors duration-state-change hover:bg-primary-800 shrink-0"
+                className="inline-flex items-center justify-center rounded-lg bg-gradient-to-r from-[#4F46E5] to-[#6366F1] px-2.5 sm:px-4 py-1.5 sm:py-2 text-white shadow-sm transition-opacity hover:opacity-95 shrink-0"
               >
                 <span className="font-label text-[12px] sm:text-label-lg whitespace-nowrap">
                   Sign In
                 </span>
               </button>
+            ) : (
+              <Link
+                to={
+                  user.role === 'admin'
+                    ? '/admin/dashboard'
+                    : user.role === 'student'
+                    ? '/student/dashboard'
+                    : '/teacher/dashboard'
+                }
+                className="inline-flex items-center justify-center rounded-lg bg-gradient-to-r from-[#4F46E5] to-[#6366F1] px-2.5 sm:px-4 py-1.5 sm:py-2 text-white shadow-sm transition-opacity hover:opacity-95 shrink-0"
+              >
+                <span className="font-label text-[12px] sm:text-label-lg whitespace-nowrap">
+                  Dashboard
+                </span>
+              </Link>
             )}
           </div>
         </div>

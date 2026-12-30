@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AdminLayout } from '../../layouts/AdminLayout';
+import { httpClient } from '../../services/api/httpClient';
 import { getYoutubeThumbnail, STITCH_IMAGES } from '../../assets/images';
 import { AddLessonModal } from '../../components/modals/AddLessonModal';
 import { CurriculumItemPreviewModal } from '../../components/modals/CurriculumItemPreviewModal';
@@ -88,6 +89,31 @@ export const AdminCourseWizardPage: React.FC = () => {
   const [qaAdminGroup, setQaAdminGroup] = useState<string[]>(['Prof. Patrick Anthony']);
   const [trainerName, setTrainerName] = useState('Prof. Patrick Anthony');
   const [trainerTitle, setTrainerTitle] = useState('EMRC Production & Faculty Lead');
+  const [trainers, setTrainers] = useState<
+    { id?: string; name: string; role?: string; title?: string; subject?: string; dept?: string; department?: string }[]
+  >([]);
+  const trainersFetched = useRef(false);
+
+  useEffect(() => {
+    if (trainersFetched.current) return;
+    trainersFetched.current = true;
+    httpClient
+      .get<
+        { id?: string; name: string; role?: string; title?: string; subject?: string; dept?: string; department?: string }[]
+      >('/admin/trainers')
+      .then((res) => {
+        const list = res.data || [];
+        setTrainers(list);
+        if (!id && list.length > 0) {
+          const first = list[0];
+          setTrainerName(first.name);
+          setTrainerTitle(first.title || first.subject || first.department || first.dept || first.role || '');
+        }
+      })
+      .catch(() => {
+        // Keep existing defaults if endpoint fails
+      });
+  }, [id]);
   const [trainerBio, setTrainerBio] = useState(
     'Master Trainer and curriculum lead at EMRC Osmania University, Hyderabad.'
   );
@@ -240,8 +266,13 @@ export const AdminCourseWizardPage: React.FC = () => {
       } else if (cats[0]) {
         setCategoryId(cats[0].id);
       }
-      setLoading(false);
-    });
+    })
+      .catch(() => {
+        showToast('Unable to load course studio data from server.', 'error');
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, [id]);
 
   const curriculumStats = useMemo(() => {
@@ -498,6 +529,30 @@ export const AdminCourseWizardPage: React.FC = () => {
       nextErrors.trainerName = 'Master trainer name is required.';
       firstInvalidStep ??= 1;
     }
+    if (!categoryId) {
+      nextErrors.categoryId = 'Category is required.';
+      firstInvalidStep ??= 1;
+    }
+    if (!subcategory.trim()) {
+      nextErrors.subcategory = 'Subcategory is required.';
+      firstInvalidStep ??= 1;
+    }
+    if (!language.trim()) {
+      nextErrors.language = 'Language is required.';
+      firstInvalidStep ??= 1;
+    }
+    if (!targetAudienceRole) {
+      nextErrors.targetAudienceRole = 'Target portal audience is required.';
+      firstInvalidStep ??= 1;
+    }
+    if (!difficulty) {
+      nextErrors.difficulty = 'Difficulty level is required.';
+      firstInvalidStep ??= 1;
+    }
+    if (!gradeLevel.trim()) {
+      nextErrors.gradeLevel = 'Target academic level is required.';
+      firstInvalidStep ??= 1;
+    }
 
     if (modules.length === 0) {
       nextErrors.curriculum = 'Add at least one module to the curriculum.';
@@ -630,7 +685,47 @@ export const AdminCourseWizardPage: React.FC = () => {
   }
 
   if (notFound) {
-    return (
+    const validateStep1 = (): boolean => {
+    const step1Errors: Record<string, string> = {};
+    if (!title.trim() || title.trim().length < 3) {
+      step1Errors.title = 'Course title must be at least 3 characters.';
+    }
+    if (!subtitle.trim()) {
+      step1Errors.subtitle = 'Please add a short course subtitle.';
+    }
+    if (!description.trim() || description.trim().length < 15) {
+      step1Errors.description = 'Description must be at least 15 characters.';
+    }
+    if (!categoryId) {
+      step1Errors.categoryId = 'Category is required.';
+    }
+    if (!subcategory.trim()) {
+      step1Errors.subcategory = 'Subcategory is required.';
+    }
+    if (!language.trim()) {
+      step1Errors.language = 'Language is required.';
+    }
+    if (!targetAudienceRole) {
+      step1Errors.targetAudienceRole = 'Target portal audience is required.';
+    }
+    if (!difficulty) {
+      step1Errors.difficulty = 'Difficulty level is required.';
+    }
+    if (!gradeLevel.trim()) {
+      step1Errors.gradeLevel = 'Target academic level is required.';
+    }
+    if (!trainerName.trim()) {
+      step1Errors.trainerName = 'Master trainer name is required.';
+    }
+    setErrors(step1Errors);
+    if (Object.keys(step1Errors).length > 0) {
+      showToast('Please fill in all mandatory (*) fields before continuing.', 'error');
+      return false;
+    }
+    return true;
+  };
+
+  return (
       <div className="min-h-screen flex items-center justify-center bg-light-surface p-6">
         <div className="max-w-md w-full">
           <EmptyState
@@ -650,6 +745,46 @@ export const AdminCourseWizardPage: React.FC = () => {
       </div>
     );
   }
+
+  const validateStep1 = (): boolean => {
+    const step1Errors: Record<string, string> = {};
+    if (!title.trim() || title.trim().length < 3) {
+      step1Errors.title = 'Course title must be at least 3 characters.';
+    }
+    if (!subtitle.trim()) {
+      step1Errors.subtitle = 'Please add a short course subtitle.';
+    }
+    if (!description.trim() || description.trim().length < 15) {
+      step1Errors.description = 'Description must be at least 15 characters.';
+    }
+    if (!categoryId) {
+      step1Errors.categoryId = 'Category is required.';
+    }
+    if (!subcategory.trim()) {
+      step1Errors.subcategory = 'Subcategory is required.';
+    }
+    if (!language.trim()) {
+      step1Errors.language = 'Language is required.';
+    }
+    if (!targetAudienceRole) {
+      step1Errors.targetAudienceRole = 'Target portal audience is required.';
+    }
+    if (!difficulty) {
+      step1Errors.difficulty = 'Difficulty level is required.';
+    }
+    if (!gradeLevel.trim()) {
+      step1Errors.gradeLevel = 'Target academic level is required.';
+    }
+    if (!trainerName.trim()) {
+      step1Errors.trainerName = 'Master trainer name is required.';
+    }
+    setErrors(step1Errors);
+    if (Object.keys(step1Errors).length > 0) {
+      showToast('Please fill in all mandatory (*) fields before continuing.', 'error');
+      return false;
+    }
+    return true;
+  };
 
   return (
     <AdminLayout pageTitle={isEditing ? 'Edit Course Studio' : 'New Course Studio'}>
@@ -698,11 +833,54 @@ export const AdminCourseWizardPage: React.FC = () => {
               ] as const
             ).map((item) => {
               const active = step === item.num;
-              return (
+              const validateStep1 = (): boolean => {
+    const step1Errors: Record<string, string> = {};
+    if (!title.trim() || title.trim().length < 3) {
+      step1Errors.title = 'Course title must be at least 3 characters.';
+    }
+    if (!subtitle.trim()) {
+      step1Errors.subtitle = 'Please add a short course subtitle.';
+    }
+    if (!description.trim() || description.trim().length < 15) {
+      step1Errors.description = 'Description must be at least 15 characters.';
+    }
+    if (!categoryId) {
+      step1Errors.categoryId = 'Category is required.';
+    }
+    if (!subcategory.trim()) {
+      step1Errors.subcategory = 'Subcategory is required.';
+    }
+    if (!language.trim()) {
+      step1Errors.language = 'Language is required.';
+    }
+    if (!targetAudienceRole) {
+      step1Errors.targetAudienceRole = 'Target portal audience is required.';
+    }
+    if (!difficulty) {
+      step1Errors.difficulty = 'Difficulty level is required.';
+    }
+    if (!gradeLevel.trim()) {
+      step1Errors.gradeLevel = 'Target academic level is required.';
+    }
+    if (!trainerName.trim()) {
+      step1Errors.trainerName = 'Master trainer name is required.';
+    }
+    setErrors(step1Errors);
+    if (Object.keys(step1Errors).length > 0) {
+      showToast('Please fill in all mandatory (*) fields before continuing.', 'error');
+      return false;
+    }
+    return true;
+  };
+
+  return (
                 <li key={item.num}>
                   <button
                     type="button"
-                    onClick={() => setStep(item.num)}
+                    onClick={() => {
+                      if (step === 1 && item.num > 1 && !validateStep1()) return;
+                      setStep(item.num);
+                    }}
                     className={`w-full flex items-center gap-3 rounded p-3 text-left transition-colors ${
                       active
                         ? 'bg-light-primary-container/60'
@@ -850,150 +1028,251 @@ export const AdminCourseWizardPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-label text-label-lg text-light-on-surface">Category</span>
-                  <select
-                    value={categoryId}
-                    onChange={(e) => setCategoryId(e.target.value)}
-                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
-                  >
-                    {categories.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-label text-label-lg text-light-on-surface">Subcategory</span>
-                  <input
-                    type="text"
-                    value={subcategory}
-                    onChange={(e) => setSubcategory(e.target.value)}
-                    placeholder="e.g., EMRC Faculty Workshop"
-                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
-                  />
-                </label>
-
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-label text-label-lg text-light-on-surface">Language</span>
-                  <select
-                    value={language}
-                    onChange={(e) => setLanguage(e.target.value)}
-                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
-                  >
-                    <option value="English">English</option>
-                    <option value="Sanskrit & English">Sanskrit &amp; English</option>
-                    <option value="Telugu">Telugu</option>
-                    <option value="Hindi">Hindi</option>
-                    <option value="Urdu">Urdu</option>
-                    <option value="English & Telugu">English &amp; Telugu</option>
-                  </select>
-                </label>
-
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-label text-label-lg text-light-on-surface">Target Portal Audience</span>
-                  <select
-                    value={targetAudienceRole}
-                    onChange={(e) => setTargetAudienceRole(e.target.value as CourseAudienceRole)}
-                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
-                  >
-                    <option value="teacher">Teachers Only</option>
-                    <option value="student">Students Only (Sanskrit / Subject)</option>
-                    <option value="both">Both Teachers &amp; Students</option>
-                  </select>
-                </label>
-
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-label text-label-lg text-light-on-surface">Difficulty</span>
-                  <select
-                    value={difficulty}
-                    onChange={(e) => setDifficulty(e.target.value as Course['difficulty'])}
-                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
-                  >
-                    <option value="Beginner">Beginner</option>
-                    <option value="Intermediate">Intermediate</option>
-                    <option value="Advanced">Advanced</option>
-                  </select>
-                </label>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-label text-label-lg text-light-on-surface">Master Trainer *</span>
-                  <input
-                    type="text"
-                    value={trainerName}
-                    onChange={(e) => setTrainerName(e.target.value)}
-                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
-                  />
-                  {errors.trainerName && (
-                    <span className="font-body text-body-sm text-light-error">{errors.trainerName}</span>
-                  )}
-                </label>
-
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-label text-label-lg text-light-on-surface">Trainer Role / Dept.</span>
-                  <input
-                    type="text"
-                    value={trainerTitle}
-                    onChange={(e) => setTrainerTitle(e.target.value)}
-                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
-                  />
-                </label>
-
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-label text-label-lg text-light-on-surface">Target Faculty Level</span>
-                  <input
-                    type="text"
-                    value={gradeLevel}
-                    onChange={(e) => setGradeLevel(e.target.value)}
-                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
-                  />
-                </label>
-              </div>
-
-              {/* Teacher Admin Q&A Group Assignment */}
-              <div className="rounded-md border border-light-surface-container bg-light-surface p-4 flex flex-col gap-2.5">
+              {/* Classification & Academic Audience */}
+              <div className="rounded-lg border border-light-surface-container bg-light-surface-container-lowest p-5 sm:p-6 flex flex-col gap-5">
                 <div>
-                  <span className="font-label text-label-lg text-light-on-surface">
-                    Teacher Admin Q&amp;A Group (Video Mentors)
-                  </span>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">
-                    Assign Teacher Admins who can answer learner Q&amp;A questions on this course&apos;s videos.
+                  <h3 className="font-headline text-title-lg text-light-on-surface">
+                    Classification &amp; Academic Audience
+                  </h3>
+                  <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+                    Define category, language, and institutional target level
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    'Prof. Patrick Anthony',
-                    'Dr. S. Padmavathi',
-                    'Dr. Kavitha Rao',
-                    'Dr. Farhana Begum',
-                  ].map((mentor) => {
-                    const selected = qaAdminGroup.includes(mentor);
-                    return (
-                      <button
-                        key={mentor}
-                        type="button"
-                        onClick={() =>
-                          setQaAdminGroup((prev) =>
-                            prev.includes(mentor)
-                              ? prev.filter((m) => m !== mentor)
-                              : [...prev, mentor]
-                          )
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-label text-label-lg text-light-on-surface">Category *</span>
+                    <select
+                      value={categoryId}
+                      onChange={(e) => setCategoryId(e.target.value)}
+                      className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+                    >
+                      {categories.map((cat) => (
+                        <option key={cat.id} value={cat.id}>
+                          {cat.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-label text-label-lg text-light-on-surface">Subcategory *</span>
+                    <input
+                      type="text"
+                      value={subcategory}
+                      onChange={(e) => setSubcategory(e.target.value)}
+                      placeholder="e.g., EMRC Digital Pedagogy"
+                      className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+                    />
+                    {errors.subcategory && (
+                      <span className="font-body text-body-sm text-light-error">{errors.subcategory}</span>
+                    )}
+                  </label>
+
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-label text-label-lg text-light-on-surface">Language *</span>
+                    <select
+                      value={language}
+                      onChange={(e) => setLanguage(e.target.value)}
+                      className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+                    >
+                      <option value="English">English</option>
+                      <option value="Sanskrit & English">Sanskrit &amp; English</option>
+                      <option value="Telugu">Telugu</option>
+                      <option value="Hindi">Hindi</option>
+                      <option value="Urdu">Urdu</option>
+                      <option value="English & Telugu">English &amp; Telugu</option>
+                    </select>
+                  </label>
+
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-label text-label-lg text-light-on-surface">Target Portal Audience *</span>
+                    <select
+                      value={targetAudienceRole}
+                      onChange={(e) => setTargetAudienceRole(e.target.value as CourseAudienceRole)}
+                      className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+                    >
+                      <option value="teacher">Teachers Only</option>
+                      <option value="student">Students Only (Sanskrit / Subject)</option>
+                      <option value="both">Both Teachers &amp; Students</option>
+                    </select>
+                  </label>
+
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-label text-label-lg text-light-on-surface">Difficulty Level *</span>
+                    <select
+                      value={difficulty}
+                      onChange={(e) => setDifficulty(e.target.value as Course['difficulty'])}
+                      className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+                    >
+                      <option value="Beginner">Beginner</option>
+                      <option value="Intermediate">Intermediate</option>
+                      <option value="Advanced">Advanced</option>
+                    </select>
+                  </label>
+
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-label text-label-lg text-light-on-surface">Target Academic Level *</span>
+                    <input
+                      type="text"
+                      value={gradeLevel}
+                      onChange={(e) => setGradeLevel(e.target.value)}
+                      placeholder="UG / PG Faculty · OU Hyderabad"
+                      className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+                    />
+                    {errors.gradeLevel && (
+                      <span className="font-body text-body-sm text-light-error">{errors.gradeLevel}</span>
+                    )}
+                  </label>
+                </div>
+              </div>
+
+              {/* Faculty & Q&A Mentors */}
+              <div className="rounded-lg border border-light-surface-container bg-light-surface-container-lowest p-5 sm:p-6 flex flex-col gap-5">
+                <div>
+                  <h3 className="font-headline text-title-lg text-light-on-surface">
+                    Faculty &amp; Q&amp;A Mentors
+                  </h3>
+                  <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+                    Assign instructors and course discussion mentors
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-label text-label-lg text-light-on-surface">Master Trainer *</span>
+                    <select
+                      value={trainerName}
+                      onChange={(e) => {
+                        const selectedName = e.target.value;
+                        setTrainerName(selectedName);
+                        const list = trainers.length > 0
+                          ? trainers
+                          : [
+                              { name: 'Prof. Patrick Anthony', title: 'EMRC Production & Faculty Lead' },
+                              { name: 'Dr. S. Padmavathi', title: 'Associate Professor · Osmania University' },
+                              { name: 'Dr. Kavitha Rao', title: 'Assistant Professor · Environmental & STEM Studies' },
+                              { name: 'Dr. Farhana Begum', title: 'EMRC Osmania Lecture Series · Academic Writing' },
+                            ];
+                        const match = list.find((t) => t.name === selectedName);
+                        if (match) {
+                          setTrainerTitle(
+                            match.title || match.subject || match.department || match.dept || match.role || ''
+                          );
                         }
-                        className={`rounded-full px-3.5 py-1.5 font-label text-label-md transition-colors ${
-                          selected
-                            ? 'bg-light-primary text-light-on-primary'
-                            : 'border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-light-primary'
-                        }`}
-                      >
-                        {selected ? `✓ ${mentor}` : `+ ${mentor}`}
-                      </button>
-                    );
-                  })}
+                      }}
+                      className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+                    >
+                      {(trainers.length > 0
+                        ? trainers
+                        : [
+                            { name: 'Prof. Patrick Anthony', title: 'EMRC Production & Faculty Lead' },
+                            { name: 'Dr. S. Padmavathi', title: 'Associate Professor · Osmania University' },
+                            { name: 'Dr. Kavitha Rao', title: 'Assistant Professor · Environmental & STEM Studies' },
+                            { name: 'Dr. Farhana Begum', title: 'EMRC Osmania Lecture Series · Academic Writing' },
+                          ]
+                      ).map((t) => (
+                        <option key={t.id ?? t.name} value={t.name}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.trainerName && (
+                      <span className="font-body text-body-sm text-light-error">{errors.trainerName}</span>
+                    )}
+                  </label>
+
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-label text-label-lg text-light-on-surface">Trainer Role / Dept.</span>
+                    <input
+                      type="text"
+                      readOnly
+                      value={trainerTitle}
+                      className="rounded border border-light-outline-variant bg-light-surface px-3 py-2.5 font-body text-body-md text-light-on-surface-variant cursor-not-allowed focus:outline-none"
+                    />
+                  </label>
+                </div>
+
+                {/* Teacher Admin Q&A Group Assignment */}
+                <div className="rounded-md border border-light-surface-container bg-light-surface p-4 flex flex-col gap-2.5">
+                  <div>
+                    <span className="font-label text-label-lg text-light-on-surface">
+                      Teacher Admin Q&amp;A Group (Video Mentors)
+                    </span>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      Assign Teacher Admins who can answer learner Q&amp;A questions on this course&apos;s videos.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { name: 'Prof. Patrick Anthony', code: 'PA' },
+                      { name: 'Dr. S. Padmavathi', code: 'SP' },
+                      { name: 'Dr. Kavitha Rao', code: 'KR' },
+                      { name: 'Dr. Farhana Begum', code: 'FB' },
+                    ].map(({ name: mentor, code }) => {
+                      const selected = qaAdminGroup.includes(mentor);
+                      const validateStep1 = (): boolean => {
+    const step1Errors: Record<string, string> = {};
+    if (!title.trim() || title.trim().length < 3) {
+      step1Errors.title = 'Course title must be at least 3 characters.';
+    }
+    if (!subtitle.trim()) {
+      step1Errors.subtitle = 'Please add a short course subtitle.';
+    }
+    if (!description.trim() || description.trim().length < 15) {
+      step1Errors.description = 'Description must be at least 15 characters.';
+    }
+    if (!categoryId) {
+      step1Errors.categoryId = 'Category is required.';
+    }
+    if (!subcategory.trim()) {
+      step1Errors.subcategory = 'Subcategory is required.';
+    }
+    if (!language.trim()) {
+      step1Errors.language = 'Language is required.';
+    }
+    if (!targetAudienceRole) {
+      step1Errors.targetAudienceRole = 'Target portal audience is required.';
+    }
+    if (!difficulty) {
+      step1Errors.difficulty = 'Difficulty level is required.';
+    }
+    if (!gradeLevel.trim()) {
+      step1Errors.gradeLevel = 'Target academic level is required.';
+    }
+    if (!trainerName.trim()) {
+      step1Errors.trainerName = 'Master trainer name is required.';
+    }
+    setErrors(step1Errors);
+    if (Object.keys(step1Errors).length > 0) {
+      showToast('Please fill in all mandatory (*) fields before continuing.', 'error');
+      return false;
+    }
+    return true;
+  };
+
+  return (
+                        <button
+                          key={mentor}
+                          type="button"
+                          onClick={() =>
+                            setQaAdminGroup((prev) =>
+                              prev.includes(mentor)
+                                ? prev.filter((m) => m !== mentor)
+                                : [...prev, mentor]
+                            )
+                          }
+                          className={`rounded-full px-3.5 py-1.5 font-label text-label-md transition-colors ${
+                            selected
+                              ? 'bg-[#4F46E5] text-white shadow-sm'
+                              : 'border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-[#4F46E5]'
+                          }`}
+                        >
+                          {selected ? `✓ ${code} - ${mentor}` : `${code} - ${mentor}`}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -1136,7 +1415,47 @@ export const AdminCourseWizardPage: React.FC = () => {
                 dragOverTarget?.moduleId === mod.id &&
                 !dragOverTarget.lessonId;
 
-              return (
+              const validateStep1 = (): boolean => {
+    const step1Errors: Record<string, string> = {};
+    if (!title.trim() || title.trim().length < 3) {
+      step1Errors.title = 'Course title must be at least 3 characters.';
+    }
+    if (!subtitle.trim()) {
+      step1Errors.subtitle = 'Please add a short course subtitle.';
+    }
+    if (!description.trim() || description.trim().length < 15) {
+      step1Errors.description = 'Description must be at least 15 characters.';
+    }
+    if (!categoryId) {
+      step1Errors.categoryId = 'Category is required.';
+    }
+    if (!subcategory.trim()) {
+      step1Errors.subcategory = 'Subcategory is required.';
+    }
+    if (!language.trim()) {
+      step1Errors.language = 'Language is required.';
+    }
+    if (!targetAudienceRole) {
+      step1Errors.targetAudienceRole = 'Target portal audience is required.';
+    }
+    if (!difficulty) {
+      step1Errors.difficulty = 'Difficulty level is required.';
+    }
+    if (!gradeLevel.trim()) {
+      step1Errors.gradeLevel = 'Target academic level is required.';
+    }
+    if (!trainerName.trim()) {
+      step1Errors.trainerName = 'Master trainer name is required.';
+    }
+    setErrors(step1Errors);
+    if (Object.keys(step1Errors).length > 0) {
+      showToast('Please fill in all mandatory (*) fields before continuing.', 'error');
+      return false;
+    }
+    return true;
+  };
+
+  return (
                 <div
                   key={mod.id}
                   onDragOver={(e) => {
@@ -1221,7 +1540,47 @@ export const AdminCourseWizardPage: React.FC = () => {
                           dragOverTarget?.lessonId === lesson.id &&
                           dragSource.lessonId !== lesson.id;
 
-                        return (
+                        const validateStep1 = (): boolean => {
+    const step1Errors: Record<string, string> = {};
+    if (!title.trim() || title.trim().length < 3) {
+      step1Errors.title = 'Course title must be at least 3 characters.';
+    }
+    if (!subtitle.trim()) {
+      step1Errors.subtitle = 'Please add a short course subtitle.';
+    }
+    if (!description.trim() || description.trim().length < 15) {
+      step1Errors.description = 'Description must be at least 15 characters.';
+    }
+    if (!categoryId) {
+      step1Errors.categoryId = 'Category is required.';
+    }
+    if (!subcategory.trim()) {
+      step1Errors.subcategory = 'Subcategory is required.';
+    }
+    if (!language.trim()) {
+      step1Errors.language = 'Language is required.';
+    }
+    if (!targetAudienceRole) {
+      step1Errors.targetAudienceRole = 'Target portal audience is required.';
+    }
+    if (!difficulty) {
+      step1Errors.difficulty = 'Difficulty level is required.';
+    }
+    if (!gradeLevel.trim()) {
+      step1Errors.gradeLevel = 'Target academic level is required.';
+    }
+    if (!trainerName.trim()) {
+      step1Errors.trainerName = 'Master trainer name is required.';
+    }
+    setErrors(step1Errors);
+    if (Object.keys(step1Errors).length > 0) {
+      showToast('Please fill in all mandatory (*) fields before continuing.', 'error');
+      return false;
+    }
+    return true;
+  };
+
+  return (
                           <div
                             key={lesson.id}
                             role="button"
@@ -1677,7 +2036,10 @@ export const AdminCourseWizardPage: React.FC = () => {
           {step < 4 && (
             <button
               type="button"
-              onClick={() => setStep((s) => (s < 4 ? ((s + 1) as 1 | 2 | 3 | 4) : s))}
+              onClick={() => {
+                if (step === 1 && !validateStep1()) return;
+                setStep((s) => (s < 4 ? ((s + 1) as 1 | 2 | 3 | 4) : s));
+              }}
               className="rounded bg-light-primary px-5 py-2.5 font-label text-label-lg text-light-on-primary hover:bg-primary-800 transition-colors"
             >
               Next Step

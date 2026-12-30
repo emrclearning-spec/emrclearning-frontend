@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   Bell,
@@ -50,7 +50,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   const [courseCount, setCourseCount] = useState<number>(6);
   const [localSearch, setLocalSearch] = useState('');
 
+  const hasFetched = useRef(false);
+
   useEffect(() => {
+    if (hasFetched.current) return;
+    hasFetched.current = true;
     services.analytics.getNotifications('admin').then(setNotifications);
     services.courses.getAll().then((list) => setCourseCount(list.length));
   }, []);
