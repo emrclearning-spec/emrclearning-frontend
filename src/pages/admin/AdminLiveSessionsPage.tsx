@@ -26,7 +26,12 @@ export const AdminLiveSessionsPage: React.FC = () => {
   const [title, setTitle] = useState('');
   const [courseId, setCourseId] = useState('crs-1');
   const [trainerName, setTrainerName] = useState('Prof. Patrick Anthony');
-  const [timeLabel, setTimeLabel] = useState('Dec 24 · 16:00 IST');
+  const [timeLabel, setTimeLabel] = useState(() => {
+    const d = new Date(Date.now() + 86400000);
+    d.setHours(16, 0, 0, 0);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  });
   const [durationMinutes, setDurationMinutes] = useState(60);
   const [capacity, setCapacity] = useState(40);
   const [seatPrice, setSeatPrice] = useState(3999);
@@ -54,7 +59,17 @@ export const AdminLiveSessionsPage: React.FC = () => {
       courseTitle: course?.title || 'Teacher Training Workshop',
       trainerName: trainerName.trim(),
       scheduledAt: new Date().toISOString(),
-      timeLabel: timeLabel.trim(),
+      timeLabel: (() => {
+        const parsed = new Date(timeLabel);
+        if (!Number.isNaN(parsed.getTime())) {
+          const month = parsed.toLocaleString('en-US', { month: 'short' });
+          const day = parsed.getDate();
+          const hh = String(parsed.getHours()).padStart(2, '0');
+          const mm = String(parsed.getMinutes()).padStart(2, '0');
+          return `${month} ${day} · ${hh}:${mm} IST`;
+        }
+        return timeLabel.trim();
+      })(),
       durationMinutes: Number(durationMinutes),
       capacity: Number(capacity),
       seatPrice: Number(seatPrice),
@@ -93,12 +108,54 @@ export const AdminLiveSessionsPage: React.FC = () => {
   };
 
   if (loading) {
-    return (
+    const isSessionPast = (label: string): boolean => {
+    const trimmed = label.trim();
+    if (/^(today|tomorrow)\b/i.test(trimmed)) return false;
+    const match = trimmed.match(/^([A-Za-z]{3,9})\s+(\d{1,2})(?:\s*[·•-]\s*(\d{1,2}):(\d{2}))?/);
+    if (!match) return false;
+    const now = new Date();
+    const year = now.getFullYear();
+    const hh = match[3] ?? '23';
+    const mm = match[4] ?? '59';
+    let parsed = new Date(`${match[1]} ${match[2]}, ${year} ${hh}:${mm}:00`);
+    if (Number.isNaN(parsed.getTime())) return false;
+    // If the date is more than 180 days ahead (e.g., Dec 24 when current date is Jan 1), it belongs to the previous year
+    if (parsed.getTime() - now.getTime() > 180 * 24 * 60 * 60 * 1000) {
+      parsed = new Date(`${match[1]} ${match[2]}, ${year - 1} ${hh}:${mm}:00`);
+    }
+    return parsed.getTime() < now.getTime();
+  };
+
+  const activeSessions = sessions.filter((s) => !isSessionPast(s.timeLabel));
+  const pastSessions = sessions.filter((s) => isSessionPast(s.timeLabel));
+
+  return (
       <AdminLayout pageTitle="Live Training Sessions">
         <LoadingState />
       </AdminLayout>
     );
   }
+
+  const isSessionPast = (label: string): boolean => {
+    const trimmed = label.trim();
+    if (/^(today|tomorrow)\b/i.test(trimmed)) return false;
+    const match = trimmed.match(/^([A-Za-z]{3,9})\s+(\d{1,2})(?:\s*[·•-]\s*(\d{1,2}):(\d{2}))?/);
+    if (!match) return false;
+    const now = new Date();
+    const year = now.getFullYear();
+    const hh = match[3] ?? '23';
+    const mm = match[4] ?? '59';
+    let parsed = new Date(`${match[1]} ${match[2]}, ${year} ${hh}:${mm}:00`);
+    if (Number.isNaN(parsed.getTime())) return false;
+    // If the date is more than 180 days ahead (e.g., Dec 24 when current date is Jan 1), it belongs to the previous year
+    if (parsed.getTime() - now.getTime() > 180 * 24 * 60 * 60 * 1000) {
+      parsed = new Date(`${match[1]} ${match[2]}, ${year - 1} ${hh}:${mm}:00`);
+    }
+    return parsed.getTime() < now.getTime();
+  };
+
+  const activeSessions = sessions.filter((s) => !isSessionPast(s.timeLabel));
+  const pastSessions = sessions.filter((s) => isSessionPast(s.timeLabel));
 
   return (
     <AdminLayout pageTitle="Live Training Sessions">
@@ -123,7 +180,7 @@ export const AdminLiveSessionsPage: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {sessions.map((session) => (
+        {activeSessions.map((session) => (
           <article
             key={session.id}
             className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-6 shadow-sm flex flex-col justify-between gap-4"
@@ -213,6 +270,71 @@ export const AdminLiveSessionsPage: React.FC = () => {
         ))}
       </div>
 
+      {pastSessions.length > 0 && (
+        <section className="flex flex-col gap-4 pt-4 border-t border-light-surface-container">
+          <div>
+            <h2 className="font-headline text-title-lg text-light-on-surface">Past Trainings</h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              Completed live sessions from earlier dates.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {pastSessions.map((session) => (
+              <article
+                key={session.id}
+                className="rounded-md border border-light-surface-container bg-light-surface-container-lowest/80 p-6 shadow-sm flex flex-col justify-between gap-4 opacity-90"
+              >
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-light-surface-container px-2.5 py-0.5 font-label text-label-md text-light-on-surface-variant">
+                      <Calendar className="h-3.5 w-3.5" />
+                      Completed
+                    </span>
+                    <span className="font-mono text-mono-md tabular-nums text-light-on-surface font-semibold">
+                      {formatCurrency(session.seatPrice)}/seat
+                    </span>
+                  </div>
+
+                  <h3 className="font-title text-title-lg text-light-on-surface">{session.title}</h3>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">
+                    {session.courseTitle}
+                  </p>
+
+                  <div className="flex items-center gap-2.5 pt-1">
+                    <SafeImage
+                      src={session.trainerAvatar}
+                      fallbackType="avatar"
+                      alt={session.trainerName}
+                      className="h-8 w-8 rounded-full object-cover"
+                    />
+                    <span className="font-label text-label-md text-light-on-surface">
+                      {session.trainerName}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-light-surface-container-low pt-3 font-body text-body-sm text-light-on-surface-variant">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock className="h-4 w-4 text-light-outline" />
+                      {session.timeLabel} ({session.durationMinutes}m)
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 tabular-nums">
+                      <Users className="h-4 w-4 text-light-outline" />
+                      {session.bookedTeacherIds.length + 28}/{session.capacity}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-light-surface-container-low">
+                  <span className="font-mono text-mono-md text-light-outline">
+                    Room: {session.meetingRoomCode}
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
@@ -257,11 +379,12 @@ export const AdminLiveSessionsPage: React.FC = () => {
               />
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-light-on-surface">Date & Time Label</span>
+              <span className="font-label text-label-md text-light-on-surface">Date &amp; Time</span>
               <input
-                type="text"
+                type="datetime-local"
                 value={timeLabel}
                 onChange={(e) => setTimeLabel(e.target.value)}
+                required
                 className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-sm"
               />
             </label>

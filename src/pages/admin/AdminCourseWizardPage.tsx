@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowUp,
   Bold,
+  Check,
   CheckCircle2,
   Code,
   Eye,
@@ -119,10 +120,10 @@ export const AdminCourseWizardPage: React.FC = () => {
   );
   const [trainerAvatar, setTrainerAvatar] = useState<string>(STITCH_IMAGES.trainerElena);
   const [trainerTrainedCount, setTrainerTrainedCount] = useState<number>(2140);
-  const [thumbnail, setThumbnail] = useState<string>(STITCH_IMAGES.higherEd2047);
+  const [thumbnail, setThumbnail] = useState<string>('');
   const [thumbnailUrlInput, setThumbnailUrlInput] = useState('');
-  const [promoYoutubeId, setPromoYoutubeId] = useState<string>('0gWXWQepgK8');
-  const [promoVideoName, setPromoVideoName] = useState('EMRC-OU-Training-Intro.mp4');
+  const [promoYoutubeId, setPromoYoutubeId] = useState<string>('');
+  const [promoVideoName, setPromoVideoName] = useState('');
   const [youtubePlaylistUrl, setYoutubePlaylistUrl] = useState(
     'https://www.youtube.com/@EmrcOsmania/playlists'
   );
@@ -218,7 +219,16 @@ export const AdminCourseWizardPage: React.FC = () => {
       services.categories.getAll(),
       id ? services.courses.getById(id) : Promise.resolve(undefined),
     ]).then(([cats, existing]) => {
-      setCategories(cats);
+      const preferredId = existing?.categoryId;
+      const byName = new Map<string, Category>();
+      for (const cat of cats) {
+        const key = cat.name.trim().toLowerCase();
+        const prev = byName.get(key);
+        if (!prev || (preferredId && cat.id === preferredId)) {
+          byName.set(key, cat);
+        }
+      }
+      setCategories(Array.from(byName.values()));
       if (id && !existing) {
         setNotFound(true);
         setLoading(false);
@@ -274,6 +284,25 @@ export const AdminCourseWizardPage: React.FC = () => {
         setLoading(false);
       });
   }, [id]);
+
+  const firstCourseVideoId = useMemo(() => {
+    for (const mod of modules) {
+      for (const lesson of mod.lessons) {
+        if (lesson.type === 'video' && lesson.youtubeId) {
+          const extracted = extractYoutubeId(lesson.youtubeId);
+          if (extracted) return extracted;
+        }
+      }
+    }
+    return '';
+  }, [modules]);
+
+  const effectiveThumbnail =
+    thumbnail.trim() ||
+    (firstCourseVideoId ? getYoutubeThumbnail(firstCourseVideoId) : STITCH_IMAGES.higherEd2047);
+
+  const effectivePromoYoutubeId =
+    extractYoutubeId(promoYoutubeId) || firstCourseVideoId || '0gWXWQepgK8';
 
   const curriculumStats = useMemo(() => {
     const allLessons = modules.flatMap((m) => m.lessons);
@@ -620,8 +649,8 @@ export const AdminCourseWizardPage: React.FC = () => {
         trainerBio: trainerBio.trim() || 'Master Trainer at EMRC Learning Hub.',
         trainerAvatar: trainerAvatar || STITCH_IMAGES.trainerElena,
         trainerTrainedCount,
-        thumbnail: thumbnail || STITCH_IMAGES.higherEd2047,
-        promoVideoName: promoVideoName.trim() || `promo-${extractYoutubeId(promoYoutubeId) || 'emrc'}.mp4`,
+        thumbnail: effectiveThumbnail,
+        promoVideoName: promoVideoName.trim() || `promo-${effectivePromoYoutubeId}.mp4`,
         youtubePlaylistUrl: youtubePlaylistUrl.trim() || undefined,
         durationLabel: curriculumStats.durationLabel,
         gradeLevel: gradeLevel.trim() || 'UG / PG Faculty · OU Hyderabad',
@@ -817,13 +846,13 @@ export const AdminCourseWizardPage: React.FC = () => {
       </div>
 
       {/* Main Wizard Container */}
-      <main className="flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6 sm:gap-8">
+      <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-6">
         {/* 4-Step Progress Bar */}
         <nav
           aria-label="Course creation steps"
-          className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-4 shadow-sm"
+          className="rounded-xl border border-light-surface-container bg-light-surface-container-lowest px-6 py-3 shadow-sm"
         >
-          <ol className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <ol className="mx-auto flex max-w-2xl items-center justify-between gap-2">
             {(
               [
                 { num: 1, label: 'Basic Info' },
@@ -831,80 +860,57 @@ export const AdminCourseWizardPage: React.FC = () => {
                 { num: 3, label: 'Pricing' },
                 { num: 4, label: 'Publishing' },
               ] as const
-            ).map((item) => {
+            ).map((item, idx) => {
               const active = step === item.num;
-              const validateStep1 = (): boolean => {
-    const step1Errors: Record<string, string> = {};
-    if (!title.trim() || title.trim().length < 3) {
-      step1Errors.title = 'Course title must be at least 3 characters.';
-    }
-    if (!subtitle.trim()) {
-      step1Errors.subtitle = 'Please add a short course subtitle.';
-    }
-    if (!description.trim() || description.trim().length < 15) {
-      step1Errors.description = 'Description must be at least 15 characters.';
-    }
-    if (!categoryId) {
-      step1Errors.categoryId = 'Category is required.';
-    }
-    if (!subcategory.trim()) {
-      step1Errors.subcategory = 'Subcategory is required.';
-    }
-    if (!language.trim()) {
-      step1Errors.language = 'Language is required.';
-    }
-    if (!targetAudienceRole) {
-      step1Errors.targetAudienceRole = 'Target portal audience is required.';
-    }
-    if (!difficulty) {
-      step1Errors.difficulty = 'Difficulty level is required.';
-    }
-    if (!gradeLevel.trim()) {
-      step1Errors.gradeLevel = 'Target academic level is required.';
-    }
-    if (!trainerName.trim()) {
-      step1Errors.trainerName = 'Master trainer name is required.';
-    }
-    setErrors(step1Errors);
-    if (Object.keys(step1Errors).length > 0) {
-      showToast('Please fill in all mandatory (*) fields before continuing.', 'error');
-      return false;
-    }
-    return true;
-  };
-
-  return (
-                <li key={item.num}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (step === 1 && item.num > 1 && !validateStep1()) return;
-                      setStep(item.num);
-                    }}
-                    className={`w-full flex items-center gap-3 rounded p-3 text-left transition-colors ${
-                      active
-                        ? 'bg-light-primary-container/60'
-                        : 'bg-light-surface hover:bg-light-surface-container-low'
-                    }`}
-                  >
-                    <span
-                      className={`inline-flex h-7 w-7 items-center justify-center rounded-full font-label text-label-md shrink-0 ${
+              const completed = step > item.num;
+              return (
+                <React.Fragment key={item.num}>
+                  <li className="flex-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (step === 1 && item.num > 1 && !validateStep1()) return;
+                        setStep(item.num);
+                      }}
+                      className={`w-full flex items-center justify-center gap-2.5 py-2 px-2 text-center transition-colors border-b-2 ${
                         active
-                          ? 'bg-light-primary text-light-on-primary'
-                          : 'bg-light-surface-container text-light-on-surface-variant'
+                          ? 'border-light-primary'
+                          : 'border-transparent hover:border-light-outline-variant/50'
                       }`}
                     >
-                      {item.num}
-                    </span>
-                    <span
-                      className={`font-label text-label-lg truncate ${
-                        active ? 'text-light-primary' : 'text-light-on-surface-variant'
+                      <span
+                        className={`inline-flex h-6 w-6 items-center justify-center rounded-full font-label text-label-sm shrink-0 ${
+                          completed
+                            ? 'bg-emerald-600 text-white'
+                            : active
+                            ? 'bg-light-primary text-light-on-primary'
+                            : 'bg-light-surface-container text-light-on-surface-variant'
+                        }`}
+                      >
+                        {completed ? <Check className="h-3.5 w-3.5" /> : item.num}
+                      </span>
+                      <span
+                        className={`font-label text-label-md whitespace-nowrap ${
+                          active
+                            ? 'text-light-primary font-semibold'
+                            : completed
+                            ? 'text-light-on-surface'
+                            : 'text-light-on-surface-variant'
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    </button>
+                  </li>
+                  {idx < 3 && (
+                    <div
+                      aria-hidden="true"
+                      className={`hidden sm:block h-px w-8 shrink-0 ${
+                        step > item.num ? 'bg-emerald-500' : 'bg-light-outline-variant/60'
                       }`}
-                    >
-                      {item.label}
-                    </span>
-                  </button>
-                </li>
+                    />
+                  )}
+                </React.Fragment>
               );
             })}
           </ol>
@@ -1280,14 +1286,16 @@ export const AdminCourseWizardPage: React.FC = () => {
                 <div className="rounded-md border border-dashed border-light-outline-variant bg-light-surface p-5 flex flex-col gap-3">
                   <div className="flex items-center gap-4">
                     <SafeImage
-                      src={thumbnail}
+                      src={effectiveThumbnail}
                       alt="Course thumbnail"
                       className="h-20 w-32 rounded object-cover shrink-0 border border-light-surface-container"
                     />
                     <div className="min-w-0">
-                      <p className="font-label text-label-lg text-light-on-surface">Course Thumbnail</p>
+                      <p className="font-label text-label-lg text-light-on-surface">
+                        Course Thumbnail <span className="font-body text-body-sm text-light-on-surface-variant">(Optional)</span>
+                      </p>
                       <p className="font-body text-body-sm text-light-on-surface-variant">
-                        Upload JPG/PNG or cycle EMRC presets
+                        {thumbnail ? 'Upload JPG/PNG or cycle EMRC presets' : firstCourseVideoId ? 'Using thumbnail from course video' : 'Upload JPG/PNG or cycle EMRC presets'}
                       </p>
                       <div className="mt-2 flex flex-wrap items-center gap-3">
                         <label className="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline cursor-pointer">
@@ -1310,6 +1318,18 @@ export const AdminCourseWizardPage: React.FC = () => {
                         >
                           Cycle Preset
                         </button>
+                        {thumbnail && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setThumbnail('');
+                              setThumbnailUrlInput('');
+                            }}
+                            className="font-label text-label-md text-light-on-surface-variant hover:text-light-error"
+                          >
+                            Clear
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1340,7 +1360,7 @@ export const AdminCourseWizardPage: React.FC = () => {
                       className="relative h-20 w-32 rounded overflow-hidden shrink-0 group border border-light-surface-container"
                     >
                       <SafeImage
-                        src={getYoutubeThumbnail(extractYoutubeId(promoYoutubeId) || '0gWXWQepgK8')}
+                        src={getYoutubeThumbnail(effectivePromoYoutubeId)}
                         alt="Promotional video preview"
                         className="h-full w-full object-cover"
                       />
@@ -1349,9 +1369,12 @@ export const AdminCourseWizardPage: React.FC = () => {
                       </span>
                     </button>
                     <div className="min-w-0">
-                      <p className="font-label text-label-lg text-light-on-surface">Promotional Video</p>
+                      <p className="font-label text-label-lg text-light-on-surface">
+                        Promotional Video <span className="font-body text-body-sm text-light-on-surface-variant">(Optional)</span>
+                      </p>
                       <p className="font-body text-body-sm text-light-on-surface-variant truncate">
-                        YouTube ID: {extractYoutubeId(promoYoutubeId) || '0gWXWQepgK8'}
+                        YouTube ID: {effectivePromoYoutubeId}
+                        {!extractYoutubeId(promoYoutubeId) && firstCourseVideoId ? ' (from course video)' : ''}
                       </p>
                       <button
                         type="button"
@@ -1879,110 +1902,226 @@ export const AdminCourseWizardPage: React.FC = () => {
 
         {/* Step 4: Publishing */}
         {step === 4 && (
-          <section className="rounded-md border border-light-surface-container bg-light-surface-container-lowest p-6 lg:p-8 shadow-sm flex flex-col gap-6">
-            <div>
-              <h2 className="font-headline text-headline-md text-light-on-surface">
-                Step 4: Review &amp; Publish Training
-              </h2>
-              <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-                Review learning objectives, catalog tags, and curriculum summary before publishing.
-              </p>
-            </div>
+          <div className="flex flex-col gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+              {/* Left 2 columns */}
+              <div className="lg:col-span-2 flex flex-col gap-5">
+                {/* Learning Outcomes & Target Audience */}
+                <section className="rounded-xl border border-light-surface-container bg-light-surface-container-lowest p-5 sm:p-6 shadow-sm flex flex-col gap-4">
+                  <div>
+                    <h2 className="font-headline text-title-lg text-light-on-surface">
+                      Step 4: Learning Outcomes &amp; Target Audience
+                    </h2>
+                    <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+                      Displayed on the public storefront syllabus and UGC / EMRC completion certificate.
+                    </p>
+                  </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-lg text-light-on-surface">
-                  Learning Objectives (one per line) *
-                </span>
-                <textarea
-                  rows={4}
-                  value={objectivesText}
-                  onChange={(e) => setObjectivesText(e.target.value)}
-                  placeholder="Design standards-aligned unit assessments&#10;Build tiered educator feedback rubrics"
-                  className={`rounded border px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:outline-none ${
-                    errors.objectives
-                      ? 'border-light-error bg-light-error-container/20'
-                      : 'border-light-outline-variant bg-light-surface-container-lowest focus:border-light-primary'
-                  }`}
-                />
-                {errors.objectives && (
-                  <span className="font-body text-body-sm text-light-error">{errors.objectives}</span>
-                )}
-              </label>
-              <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-lg text-light-on-surface">Target Educators</span>
-                <textarea
-                  rows={4}
-                  value={audienceText}
-                  onChange={(e) => setAudienceText(e.target.value)}
-                  placeholder="University & affiliated college faculty&#10;Academic coordinators and mentors"
-                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
-                />
-              </label>
-            </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <label className="flex flex-col gap-1.5">
+                      <span className="font-label text-label-md text-light-on-surface">
+                        Learning Objectives (one per line) <span className="text-light-error">*</span>
+                      </span>
+                      <textarea
+                        rows={4}
+                        value={objectivesText}
+                        onChange={(e) => setObjectivesText(e.target.value)}
+                        placeholder="Design standards-aligned unit assessments&#10;Build tiered educator feedback rubrics"
+                        className={`rounded-lg border px-3.5 py-2.5 font-body text-body-sm text-light-on-surface focus:outline-none ${
+                          errors.objectives
+                            ? 'border-light-error bg-light-error-container/20'
+                            : 'border-light-outline-variant bg-light-surface-container-lowest focus:border-light-primary'
+                        }`}
+                      />
+                      {errors.objectives && (
+                        <span className="font-body text-body-sm text-light-error">{errors.objectives}</span>
+                      )}
+                    </label>
+                    <label className="flex flex-col gap-1.5">
+                      <span className="font-label text-label-md text-light-on-surface">
+                        Target Educators &amp; Learners
+                      </span>
+                      <textarea
+                        rows={4}
+                        value={audienceText}
+                        onChange={(e) => setAudienceText(e.target.value)}
+                        placeholder="University & affiliated college faculty&#10;Academic coordinators and mentors"
+                        className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2.5 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
+                      />
+                    </label>
+                  </div>
+                </section>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div className="flex flex-col gap-2">
-                <span className="font-label text-label-lg text-light-on-surface">Storefront Visibility Tags</span>
-                <div className="flex flex-wrap gap-2">
-                  {(['featured', 'popular', 'trending'] as const).map((tag) => (
+                {/* Catalog Visibility & Workflow Status */}
+                <section className="rounded-xl border border-light-surface-container bg-light-surface-container-lowest p-5 sm:p-6 shadow-sm flex flex-col gap-4">
+                  <h3 className="font-headline text-title-lg text-light-on-surface">
+                    Catalog Visibility &amp; Workflow Status
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div className="flex flex-col gap-2">
+                      <span className="font-label text-label-md text-light-on-surface">
+                        Storefront Visibility Tags
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {(['featured', 'popular', 'trending'] as const).map((tag) => (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => toggleTag(tag)}
+                            className={`rounded-full px-3.5 py-1.5 font-label text-label-md capitalize transition-colors ${
+                              tags.includes(tag)
+                                ? 'bg-light-primary text-light-on-primary'
+                                : 'border border-light-outline-variant bg-light-surface text-light-on-surface-variant hover:border-light-primary/50'
+                            }`}
+                          >
+                            {tag}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="font-body text-[11px] text-light-on-surface-variant">
+                        Highlight this course on the homepage hero &amp; featured tracks.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <span className="font-label text-label-md text-light-on-surface">
+                        Target Workflow Status
+                      </span>
+                      <select
+                        value={publishStatus}
+                        onChange={(e) => setPublishStatus(e.target.value as CourseStatus)}
+                        className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:outline-none"
+                      >
+                        <option value="published">Published (Live in Teacher &amp; Student Catalog)</option>
+                        <option value="pending">Pending Review</option>
+                        <option value="draft">Draft (Admin Only)</option>
+                      </select>
+                      <p className="font-body text-[11px] text-light-on-surface-variant">
+                        Learners can enroll immediately upon publishing.
+                      </p>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Final Configuration Audit Summary */}
+                <section className="rounded-xl border border-light-surface-container bg-light-surface-container-lowest p-5 sm:p-6 shadow-sm flex flex-col gap-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-headline text-title-lg text-light-on-surface">
+                      Final Configuration Audit Summary
+                    </h3>
                     <button
-                      key={tag}
                       type="button"
-                      onClick={() => toggleTag(tag)}
-                      className={`rounded-full px-3.5 py-1.5 font-label text-label-md capitalize transition-colors ${
-                        tags.includes(tag)
-                          ? 'bg-light-primary text-light-on-primary'
-                          : 'border border-light-outline-variant bg-light-surface text-light-on-surface-variant'
-                      }`}
+                      onClick={() => setStep(1)}
+                      className="font-label text-label-md text-light-primary hover:underline"
                     >
-                      {tag}
+                      Edit Any Step
                     </button>
-                  ))}
-                </div>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="rounded-lg border border-light-surface-container bg-light-surface p-3">
+                      <p className="font-label text-[11px] text-light-outline">Course Title</p>
+                      <p className="font-title text-title-sm text-light-on-surface truncate mt-0.5">
+                        {title.trim() || 'Untitled Course'}
+                      </p>
+                      <p className="font-body text-[11px] text-light-on-surface-variant truncate mt-0.5">
+                        {categories.find((c) => c.id === categoryId)?.name || 'Category'} · {difficulty}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-light-surface-container bg-light-surface p-3">
+                      <p className="font-label text-[11px] text-light-outline">Curriculum Breakdown</p>
+                      <p className="font-title text-title-sm text-light-on-surface mt-0.5">
+                        {curriculumStats.videoCount} Video · {curriculumStats.pdfCount} PDF · {curriculumStats.quizCount} Quiz
+                      </p>
+                      <p className="font-body text-[11px] text-light-on-surface-variant mt-0.5">
+                        {modules.length} Module{modules.length === 1 ? '' : 's'} · {curriculumStats.lessonCount} Lessons
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-light-surface-container bg-light-surface p-3">
+                      <p className="font-label text-[11px] text-light-outline">Total Duration</p>
+                      <p className="font-title text-title-sm text-light-on-surface mt-0.5">
+                        {curriculumStats.durationLabel} · {pdHours} PD Hours
+                      </p>
+                      <p className="font-body text-[11px] text-light-on-surface-variant mt-0.5">
+                        UGC / CEC Accredited
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-light-surface-container bg-light-surface p-3">
+                      <p className="font-label text-[11px] text-light-outline">Pricing Tiers</p>
+                      <p className="font-title text-title-sm text-light-primary mt-0.5 truncate">
+                        {formatCurrency(onlinePrice)} / {formatCurrency(offlinePrice)} / {formatCurrency(livePrice)}
+                      </p>
+                      <p className="font-body text-[11px] text-light-on-surface-variant truncate mt-0.5">
+                        {couponCode ? `Promo: ${couponCode}` : 'Standard Pricing'}
+                      </p>
+                    </div>
+                  </div>
+                </section>
               </div>
 
-              <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-lg text-light-on-surface">Target Workflow Status</span>
-                <select
-                  value={publishStatus}
-                  onChange={(e) => setPublishStatus(e.target.value as CourseStatus)}
-                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
-                >
-                  <option value="published">Published (Live in Teacher Catalog)</option>
-                  <option value="pending">Pending Review</option>
-                  <option value="draft">Draft (Admin Only)</option>
-                </select>
-              </label>
-            </div>
+              {/* Right 1 column: Preview & Checklist */}
+              <div className="flex flex-col gap-5">
+                <section className="rounded-xl border border-light-surface-container bg-light-surface-container-lowest p-5 shadow-sm flex flex-col gap-3">
+                  <div>
+                    <h3 className="font-headline text-title-md text-light-on-surface">
+                      Final Storefront Listing Preview
+                    </h3>
+                    <p className="font-body text-[11px] text-light-on-surface-variant">
+                      Published course catalog appearance
+                    </p>
+                  </div>
+                  <div className="flex gap-3 rounded-lg border border-light-surface-container bg-light-surface p-3">
+                    <SafeImage
+                      src={effectiveThumbnail}
+                      alt="Course preview"
+                      className="h-20 w-28 rounded-md object-cover shrink-0 border border-light-surface-container"
+                    />
+                    <div className="min-w-0 flex-1 flex flex-col justify-between">
+                      <div>
+                        <p className="font-body text-[11px] text-light-on-surface-variant truncate">
+                          {categories.find((c) => c.id === categoryId)?.name || 'Academic Writing'} · {difficulty}
+                        </p>
+                        <p className="font-title text-title-sm text-light-on-surface line-clamp-2 leading-snug">
+                          {title.trim() || 'Untitled Course'}
+                        </p>
+                        <p className="font-body text-[11px] text-light-on-surface-variant truncate mt-0.5">
+                          {trainerName || 'EMRC Faculty'} · EMRC OU
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 mt-2">
+                        <span className="font-mono text-label-md font-semibold text-light-on-surface">
+                          {formatCurrency(onlinePrice)}
+                        </span>
+                        <span className="rounded bg-light-primary px-2.5 py-1 font-label text-[11px] text-light-on-primary">
+                          Enroll Now
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
 
-            {/* Pre-Publish Readiness Summary */}
-            <div className="rounded-md border border-light-surface-container bg-light-surface p-4 grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div>
-                <p className="font-label text-label-sm text-light-outline">Course Title</p>
-                <p className="font-title text-title-sm text-light-on-surface truncate">
-                  {title.trim() || 'Untitled Course'}
-                </p>
-              </div>
-              <div>
-                <p className="font-label text-label-sm text-light-outline">Curriculum Breakdown</p>
-                <p className="font-body text-body-sm text-light-on-surface">
-                  {curriculumStats.videoCount} Videos · {curriculumStats.pdfCount} PDFs ·{' '}
-                  {curriculumStats.quizCount} Quizzes
-                </p>
-              </div>
-              <div>
-                <p className="font-label text-label-sm text-light-outline">Total Duration</p>
-                <p className="font-mono text-mono-md text-light-on-surface">
-                  {curriculumStats.durationLabel} · {pdHours} PD hrs
-                </p>
-              </div>
-              <div>
-                <p className="font-label text-label-sm text-light-outline">Pricing Tiers</p>
-                <p className="font-mono text-mono-md text-light-primary">
-                  {formatCurrency(onlinePrice)} / {formatCurrency(offlinePrice)} /{' '}
-                  {formatCurrency(livePrice)}
-                </p>
+                <section className="rounded-xl border border-light-surface-container bg-light-surface-container-lowest p-5 shadow-sm flex flex-col gap-3">
+                  <h3 className="font-headline text-title-md text-light-on-surface">
+                    Pre-Publish Launch Checklist
+                  </h3>
+                  <ul className="flex flex-col gap-2 font-body text-body-sm text-light-on-surface-variant">
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <span>Basic info &amp; cover thumbnail verified</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <span>{modules.length} module{modules.length === 1 ? '' : 's'} &amp; {curriculumStats.lessonCount} lessons validated</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <span>INR pricing tiers &amp; PD hours set</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <span>Learning objectives &amp; visibility ready</span>
+                    </li>
+                  </ul>
+                </section>
               </div>
             </div>
 
@@ -1995,12 +2134,12 @@ export const AdminCourseWizardPage: React.FC = () => {
               </div>
             )}
 
-            <div className="flex flex-wrap justify-end gap-3">
+            <div className="flex flex-wrap items-center justify-end gap-3">
               <button
                 type="button"
                 disabled={saving}
                 onClick={() => persistCourse('draft')}
-                className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-5 py-2.5 font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-50"
+                className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest px-5 py-2.5 font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-50"
               >
                 Save as Draft
               </button>
@@ -2008,7 +2147,7 @@ export const AdminCourseWizardPage: React.FC = () => {
                 type="button"
                 disabled={saving}
                 onClick={() => persistCourse(publishStatus === 'draft' ? 'published' : publishStatus)}
-                className="inline-flex items-center gap-2 rounded bg-light-primary px-6 py-2.5 font-label text-label-lg text-light-on-primary shadow-sm hover:bg-primary-800 disabled:opacity-50 transition-colors"
+                className="inline-flex items-center gap-2 rounded-lg bg-light-primary px-6 py-2.5 font-label text-label-lg text-light-on-primary shadow-sm hover:bg-primary-800 disabled:opacity-50 transition-colors"
               >
                 <Send className="h-4 w-4" />
                 <span>
@@ -2016,11 +2155,11 @@ export const AdminCourseWizardPage: React.FC = () => {
                     ? 'Saving...'
                     : isEditing
                     ? 'Update & Publish'
-                    : 'Publish to Teacher Catalog'}
+                    : 'Publish to Catalog'}
                 </span>
               </button>
             </div>
-          </section>
+          </div>
         )}
 
         {/* Wizard Footer Navigation */}
@@ -2076,8 +2215,8 @@ export const AdminCourseWizardPage: React.FC = () => {
         <div className="flex flex-col gap-4">
           <div className="aspect-video w-full overflow-hidden rounded-md border border-light-surface-container bg-dark-surface-container-lowest">
             <iframe
-              key={extractYoutubeId(promoYoutubeId) || '0gWXWQepgK8'}
-              src={`https://www.youtube.com/embed/${extractYoutubeId(promoYoutubeId) || '0gWXWQepgK8'}?autoplay=1&rel=0`}
+              key={effectivePromoYoutubeId}
+              src={`https://www.youtube.com/embed/${effectivePromoYoutubeId}?autoplay=1&rel=0`}
               title="Course Promotional Video"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen

@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ArrowRight,
+  CheckCircle2,
+  Clock,
   FileText,
   HelpCircle,
   Link2,
   PlayCircle,
-  Plus,
   UploadCloud,
 } from 'lucide-react';
 import { CourseLesson, CourseModule, QuizQuestion } from '../../types';
@@ -82,6 +84,27 @@ export const AddLessonModal: React.FC<AddLessonModalProps> = ({
     setUploadedFileName(file.name);
     setUploadedFileSize(sizeLabel);
     setUploadedObjectUrl(objectUrl);
+    if (lessonType === 'video') {
+      const videoEl = document.createElement('video');
+      videoEl.preload = 'metadata';
+      videoEl.onloadedmetadata = () => {
+        if (Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
+          const totalSecs = Math.round(videoEl.duration);
+          const mins = Math.floor(totalSecs / 60);
+          const secs = totalSecs % 60;
+          setDuration(`${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`);
+          setDurationMinutes(Math.max(1, Math.round(totalSecs / 60)));
+        }
+      };
+      videoEl.src = objectUrl;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setUploadedObjectUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
     if (!title.trim()) {
       setTitle(file.name.replace(/\.[^/.]+$/, ''));
     }
@@ -207,53 +230,27 @@ export const AddLessonModal: React.FC<AddLessonModalProps> = ({
       open={open}
       onClose={onClose}
       title="Add Lesson Item"
-      subtitle={targetMod ? `Adding to ${targetMod.title}` : 'Select target module'}
+      subtitle={targetMod ? targetMod.title : 'Select target module'}
       maxWidthClass="max-w-3xl"
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         {error && (
           <div className="rounded border border-light-error bg-light-error-container px-4 py-2.5 font-body text-body-sm text-light-on-error-container">
             {error}
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1">
-            <span className="font-label text-label-md text-light-on-surface">Target Module</span>
-            <select
-              value={targetModuleId}
-              onChange={(e) => setTargetModuleId(e.target.value)}
-              className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-md text-light-on-surface"
-            >
-              {modules.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.title || 'Untitled Module'}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1">
-            <span className="font-label text-label-md text-light-on-surface">Lesson Title</span>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., 1.4 Classroom Feedback Walkthrough"
-              className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
-            />
-          </label>
-        </div>
-
-        {/* Lesson Type Picker */}
-        <div className="flex flex-col gap-1.5">
-          <span className="font-label text-label-md text-light-on-surface">Lesson Type</span>
-          <div className="grid grid-cols-3 gap-2.5">
+        {/* 1. CHOOSE CONTENT FORMAT */}
+        <div className="flex flex-col gap-2">
+          <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-light-on-surface-variant">
+            1. Choose Content Format
+          </span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {(
               [
-                { id: 'video', label: 'Video Lesson', icon: PlayCircle },
-                { id: 'pdf', label: 'PDF Handout', icon: FileText },
-                { id: 'quiz', label: 'Checkpoint Quiz', icon: HelpCircle },
+                { id: 'video', label: 'Video Lesson', desc: 'YouTube or MP4 upload', icon: PlayCircle },
+                { id: 'pdf', label: 'PDF Handout', desc: 'Notes, slides & guides', icon: FileText },
+                { id: 'quiz', label: 'Checkpoint Quiz', desc: 'MCQ knowledge check', icon: HelpCircle },
               ] as const
             ).map((opt) => {
               const Icon = opt.icon;
@@ -266,18 +263,61 @@ export const AddLessonModal: React.FC<AddLessonModalProps> = ({
                     setLessonType(opt.id);
                     setError('');
                   }}
-                  className={`flex items-center justify-center gap-2 rounded border px-3 py-2.5 font-label text-label-md transition-colors ${
+                  className={`relative flex items-center gap-3 rounded-lg border px-3.5 py-3 text-left transition-colors ${
                     active
-                      ? 'border-light-primary bg-light-primary-container/50 text-light-primary'
-                      : 'border-light-outline-variant bg-light-surface text-light-on-surface-variant hover:text-light-on-surface'
+                      ? 'border-2 border-light-primary bg-light-surface-container-lowest shadow-sm'
+                      : 'border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary/50'
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{opt.label}</span>
+                  <div
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${
+                      active ? 'bg-light-primary/10 text-light-primary' : 'bg-light-surface-container text-light-on-surface-variant'
+                    }`}
+                  >
+                    <Icon className="h-4.5 w-4.5" />
+                  </div>
+                  <div className="min-w-0 pr-5">
+                    <p className="font-label text-label-lg text-light-on-surface">{opt.label}</p>
+                    <p className="font-body text-[11px] text-light-on-surface-variant truncate">{opt.desc}</p>
+                  </div>
+                  {active && (
+                    <CheckCircle2 className="absolute right-2.5 top-2.5 h-4 w-4 text-light-primary" />
+                  )}
                 </button>
               );
             })}
           </div>
+        </div>
+
+        {/* 2. LESSON DETAILS */}
+        <div className="flex flex-col gap-3">
+          <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-light-on-surface-variant">
+            2. Lesson Details
+          </span>
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-label-md text-light-on-surface">
+              Lesson Title <span className="text-light-error">*</span>
+            </span>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g., 1.4 Classroom Feedback Walkthrough"
+              className="rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+            />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-label-md text-light-on-surface">
+              Short Description / Educator Notes (Optional)
+            </span>
+            <input
+              type="text"
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+              placeholder="Brief overview of key learning outcomes for teachers or students..."
+              className="rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none"
+            />
+          </label>
         </div>
 
         {/* Video or PDF Source Action: Upload OR Link URL */}
@@ -418,68 +458,95 @@ export const AddLessonModal: React.FC<AddLessonModalProps> = ({
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {lessonType === 'video' && (
-            <label className="flex flex-col gap-1">
-              <span className="font-label text-label-md text-light-on-surface">Duration Label</span>
-              <input
-                type="text"
-                value={duration}
-                onChange={(e) => setDuration(e.target.value)}
-                placeholder="15:00"
-                className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-mono text-mono-md"
-              />
-            </label>
-          )}
-          <label className="flex flex-col gap-1">
-            <span className="font-label text-label-md text-light-on-surface">Estimated Minutes</span>
-            <input
-              type="number"
-              min={1}
-              value={durationMinutes}
-              onChange={(e) => setDurationMinutes(Math.max(1, Number(e.target.value) || 1))}
-              className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-mono text-mono-md"
-            />
-          </label>
-          <label className={`flex flex-col gap-1 ${lessonType === 'video' ? '' : 'sm:col-span-2'}`}>
-            <span className="font-label text-label-md text-light-on-surface">Summary / Notes</span>
-            <input
-              type="text"
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
-              placeholder="Brief overview for educators..."
-              className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-sm"
-            />
-          </label>
+        {/* 4. METADATA & ACCESS */}
+        <div className="flex flex-col gap-2">
+          <span className="font-label text-[11px] font-semibold uppercase tracking-wider text-light-on-surface-variant">
+            4. Metadata &amp; Access
+          </span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+            {lessonType === 'video' ? (
+              <label className="flex flex-col gap-1.5">
+                <span className="font-label text-label-md text-light-on-surface">Duration (mm:ss)</span>
+                <div className="relative flex items-center">
+                  <Clock className="pointer-events-none absolute left-3 h-4 w-4 text-light-on-surface-variant" />
+                  <input
+                    type="text"
+                    value={duration}
+                    onChange={(e) => setDuration(e.target.value)}
+                    readOnly={sourceMode === 'upload'}
+                    aria-readonly={sourceMode === 'upload'}
+                    placeholder="15:00"
+                    className={`w-full rounded-md border border-light-outline-variant pl-9 pr-3 py-2 font-mono text-mono-md focus:outline-none ${
+                      sourceMode === 'upload'
+                        ? 'bg-light-surface-container/50 text-light-on-surface-variant cursor-default'
+                        : 'bg-light-surface-container-lowest text-light-on-surface focus:border-light-primary'
+                    }`}
+                  />
+                </div>
+                <span className="font-body text-[11px] text-light-on-surface-variant">
+                  Auto-detected from YouTube when linked
+                </span>
+              </label>
+            ) : (
+              <label className="flex flex-col gap-1.5">
+                <span className="font-label text-label-md text-light-on-surface">Estimated Minutes</span>
+                <div className="relative flex items-center">
+                  <Clock className="pointer-events-none absolute left-3 h-4 w-4 text-light-on-surface-variant" />
+                  <input
+                    type="number"
+                    min={1}
+                    value={durationMinutes}
+                    onChange={(e) => setDurationMinutes(Math.max(1, Number(e.target.value) || 1))}
+                    className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest pl-9 pr-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:outline-none"
+                  />
+                </div>
+              </label>
+            )}
+
+            <div className="flex flex-col gap-1.5">
+              <span className="font-label text-label-md text-light-on-surface">Access Setting</span>
+              <div className="flex items-center justify-between gap-3 rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2.5">
+                <div className="min-w-0">
+                  <p className="font-label text-label-md text-light-on-surface">Free Storefront Preview</p>
+                  <p className="font-body text-[11px] text-light-on-surface-variant">
+                    Allow visitors to watch before enrolling
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isFreePreview}
+                  onClick={() => setIsFreePreview((prev) => !prev)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+                    isFreePreview ? 'bg-light-primary' : 'bg-light-outline-variant'
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                      isFreePreview ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-light-surface-container">
-          <label className="inline-flex items-center gap-2 cursor-pointer font-label text-label-md text-light-on-surface">
-            <input
-              type="checkbox"
-              checked={isFreePreview}
-              onChange={(e) => setIsFreePreview(e.target.checked)}
-              className="rounded border-light-outline-variant text-light-primary focus:ring-light-primary"
-            />
-            <span>Mark as Free Preview</span>
-          </label>
-
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded border border-light-outline-variant px-4 py-2 font-label text-label-md text-light-on-surface"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="inline-flex items-center gap-1.5 rounded bg-light-primary px-5 py-2 font-label text-label-md text-light-on-primary hover:bg-primary-800"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Add to Module</span>
-            </button>
-          </div>
+        <div className="flex items-center justify-between gap-3 pt-3 border-t border-light-surface-container">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-md border border-light-outline-variant px-4 py-2 font-label text-label-md text-light-on-surface hover:bg-light-surface-container"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="inline-flex items-center gap-1.5 rounded-md bg-light-primary px-5 py-2 font-label text-label-md text-light-on-primary hover:bg-primary-800"
+          >
+            <span>Add Lesson to Module</span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
         </div>
       </form>
     </Modal>

@@ -229,6 +229,40 @@ function toUpsertPayload(input: Partial<Course>) {
       size: mat.size,
       description: mat.description,
     })),
+    'course-videos': (input.modules ?? []).flatMap((m) =>
+      m.lessons
+        .filter((l) => l.type === 'video' && (l.uploadedVideoUrl || l.youtubeVideoId))
+        .map((l) => ({
+          lessonId: l.id,
+          moduleId: m.id,
+          title: l.title,
+          duration: l.duration,
+          fileSize: l.fileSize,
+          youtubeVideoId: l.youtubeVideoId,
+          videoUrl: l.uploadedVideoUrl,
+        }))
+    ),
+    'course-materials': [
+      ...(input.modules ?? []).flatMap((m) =>
+        m.lessons
+          .filter((l) => l.type === 'pdf' && l.pdfUrl)
+          .map((l) => ({
+            lessonId: l.id,
+            moduleId: m.id,
+            title: l.title,
+            fileType: 'PDF',
+            fileSize: l.fileSize,
+            pdfUrl: l.pdfUrl,
+          }))
+      ),
+      ...(input.materials ?? []).map((mat) => ({
+        id: mat.id,
+        title: mat.title,
+        fileType: mat.fileType,
+        size: mat.size,
+        description: mat.description,
+      })),
+    ],
   };
 }
 
