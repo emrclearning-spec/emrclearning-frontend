@@ -49,20 +49,7 @@ export const AdminPaymentsPage: React.FC = () => {
   };
 
   if (loading) {
-    const paidPurchases = purchases.filter((p) => p.status === 'paid');
-  const onlineRevenue = paidPurchases
-    .filter((p) => p.format === 'online')
-    .reduce((sum, p) => sum + p.amount, 0);
-  const offlineRevenue = paidPurchases
-    .filter((p) => p.format === 'offline')
-    .reduce((sum, p) => sum + p.amount, 0);
-  const liveRevenue = paidPurchases
-    .filter((p) => p.format === 'live')
-    .reduce((sum, p) => sum + p.amount, 0);
-  const totalRevenue = onlineRevenue + offlineRevenue + liveRevenue;
-  const pct = (val: number) => (totalRevenue > 0 ? Math.round((val / totalRevenue) * 100) : 0);
-
-  return (
+    return (
       <AdminLayout pageTitle="Pricing & Revenue">
         <LoadingState />
       </AdminLayout>
@@ -223,20 +210,7 @@ export const AdminPaymentsPage: React.FC = () => {
                 const isDone = p.status === 'refunded';
                 const isReq = p.status === 'refund_requested';
 
-                const paidPurchases = purchases.filter((p) => p.status === 'paid');
-  const onlineRevenue = paidPurchases
-    .filter((p) => p.format === 'online')
-    .reduce((sum, p) => sum + p.amount, 0);
-  const offlineRevenue = paidPurchases
-    .filter((p) => p.format === 'offline')
-    .reduce((sum, p) => sum + p.amount, 0);
-  const liveRevenue = paidPurchases
-    .filter((p) => p.format === 'live')
-    .reduce((sum, p) => sum + p.amount, 0);
-  const totalRevenue = onlineRevenue + offlineRevenue + liveRevenue;
-  const pct = (val: number) => (totalRevenue > 0 ? Math.round((val / totalRevenue) * 100) : 0);
-
-  return (
+                return (
                   <tr key={p.id} className="hover:bg-light-surface-container-low/60 transition-colors">
                     <td className="px-5 py-3.5 font-mono text-mono-md text-light-on-surface-variant">
                       {p.reference}

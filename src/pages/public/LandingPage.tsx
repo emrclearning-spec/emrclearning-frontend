@@ -8,7 +8,6 @@ import {
   Radio,
   Search,
   Sparkles,
-  Star,
   Users,
   Video,
 } from 'lucide-react';
@@ -16,7 +15,6 @@ import { Link } from 'react-router-dom';
 import { EMRC_CHANNEL_URL, STITCH_IMAGES } from '../../assets/images';
 import { LiveSessionRoomModal } from '../../components/modals/LiveSessionRoomModal';
 import { CategoryIcon } from '../../components/ui/CategoryIcon';
-import { EmptyState } from '../../components/ui/EmptyState';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { useAuth } from '../../context/AuthContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -38,7 +36,6 @@ export const LandingPage: React.FC = () => {
   const [liveSessions, setLiveSessions] = useState<LiveSession[]>([]);
   const [activeLiveRoom, setActiveLiveRoom] = useState<LiveSession | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [activeTab, setActiveTab] = useState<'featured' | 'popular' | 'trending'>('featured');
   const [searchQuery, setSearchQuery] = useState('');
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
 
@@ -54,9 +51,9 @@ export const LandingPage: React.FC = () => {
       ...courses.slice(0, 4).map((c) => ({
         id: c.id,
         title: c.title,
-        subtitle: c.instructorName || 'EMRC Osmania University',
+        subtitle: c.trainerName || 'EMRC Osmania University',
         thumbnail: c.thumbnail,
-        badge: `${c.category} · ${c.duration}`,
+        badge: `${c.categoryName} · ${c.durationLabel}`,
       })),
     ];
     return base;
@@ -77,24 +74,6 @@ export const LandingPage: React.FC = () => {
     services.categories.getAll().then((cats) => setCategories(cats.filter((cat) => !cat.id.startsWith('cat-sanskrit'))));
     services.liveSessions.getAll().then(setLiveSessions);
   }, []);
-
-  const filteredCourses = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return courses.filter((course) => {
-      const catMatch = selectedCategory === 'all' || course.categoryId === selectedCategory;
-      const tabMatch =
-        q || selectedCategory !== 'all'
-          ? true
-          : course.tags.length === 0 || course.tags.includes(activeTab);
-      const textMatch =
-        !q ||
-        course.title.toLowerCase().includes(q) ||
-        course.subtitle.toLowerCase().includes(q) ||
-        course.trainerName.toLowerCase().includes(q) ||
-        course.categoryName.toLowerCase().includes(q);
-      return catMatch && tabMatch && textMatch;
-    });
-  }, [courses, selectedCategory, activeTab, searchQuery]);
 
   const handleHeroSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
