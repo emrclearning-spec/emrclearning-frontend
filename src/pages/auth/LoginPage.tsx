@@ -5,12 +5,13 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { PublicLayout } from '../../layouts/PublicLayout';
+import { apiAuthService } from '../../services/api/authService';
 import { UserRole } from '../../types';
 import { resetAllDemoStorage } from '../../utils/storage';
 
 export const LoginPage: React.FC<{ defaultRole?: UserRole }> = ({ defaultRole }) => {
   useDocumentTitle('Sign In — EMRC Learning Hub');
-  const { login, loginWithDemoRole } = useAuth();
+  const { login, loginWithOtp, loginWithDemoRole } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -20,35 +21,130 @@ export const LoginPage: React.FC<{ defaultRole?: UserRole }> = ({ defaultRole })
   const initialRole = selectedRole;
   const redirectTarget = searchParams.get('redirect');
 
+  const [authMode, setAuthMode] = useState<'password' | 'otp' | 'forgot'>('password');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [devOtpHint, setDevOtpHint] = useState('');
   const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const navigateAfterLogin = (loggedRole: UserRole) => {
+    const defaultDest =
+      loggedRole === 'admin'
+        ? '/admin/dashboard'
+        : loggedRole === 'teacher_admin'
+        ? '/teacher-admin/qa'
+        : loggedRole === 'student'
+        ? '/student/dashboard'
+        : '/teacher/dashboard';
+    const safeRedirect =
+      redirectTarget && redirectTarget.startsWith(`/${loggedRole}`) ? redirectTarget : defaultDest;
+    navigate(safeRedirect);
+  };
+
+  const switchMode = (nextMode: 'password' | 'otp' | 'forgot') => {
+    setAuthMode(nextMode);
     setError('');
-    if (!email.trim() || !password.trim()) {
-      setError('Please enter both your email and password.');
+    setSuccessMsg('');
+    setOtpSent(false);
+    setOtpCode('');
+    setNewPassword('');
+    setDevOtpHint('');
+  };
+
+  const handleSendOtp = async () => {
+    setError('');
+    setSuccessMsg('');
+    if (!email.trim()) {
+      setError('Please enter your email address first.');
       return;
     }
     setLoading(true);
     try {
-      const logged = await login(email, password);
-      showToast(`Signed in as ${logged.name}`);
-      const defaultDest =
-        logged.role === 'admin'
-          ? '/admin/dashboard'
-          : logged.role === 'teacher_admin'
-          ? '/teacher-admin/qa'
-          : logged.role === 'student'
-          ? '/student/dashboard'
-          : '/teacher/dashboard';
-      const safeRedirect =
-        redirectTarget && redirectTarget.startsWith(`/${logged.role}`) ? redirectTarget : defaultDest;
-      navigate(safeRedirect);
+      const res =
+        authMode === 'forgot'
+          ? await apiAuthService.sendForgotPasswordOtp(email)
+          : await apiAuthService.sendLoginOtp(email);
+      setOtpSent(true);
+      setDevOtpHint(res.devPreviewOtp || '');
+      setSuccessMsg(`Verification OTP sent to ${email.trim().toLowerCase()}.`);
+      showToast('OTP sent to your email.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to sign in.');
+      setError(err instanceof Error ? err.message : 'Unable to send OTP.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setSuccessMsg('');
+
+    if (authMode === 'password') {
+      if (!email.trim() || !password.trim()) {
+        setError('Please enter both your email and password.');
+        return;
+      }
+      setLoading(true);
+      try {
+        const logged = await login(email, password);
+        showToast(`Signed in as ${logged.name}`);
+        navigateAfterLogin(logged.role);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Unable to sign in.');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    if (authMode === 'otp') {
+      if (!otpSent) {
+        await handleSendOtp();
+        return;
+      }
+      if (!otpCode.trim() || otpCode.trim().length < 6) {
+        setError('Please enter the 6-digit OTP sent to your email.');
+        return;
+      }
+      setLoading(true);
+      try {
+        const logged = await loginWithOtp(email, otpCode);
+        showToast(`Signed in as ${logged.name}`);
+        navigateAfterLogin(logged.role);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Invalid or expired OTP.');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    if (!otpSent) {
+      await handleSendOtp();
+      return;
+    }
+    if (!otpCode.trim() || otpCode.trim().length < 6) {
+      setError('Please enter the 6-digit OTP sent to your email.');
+      return;
+    }
+    if (newPassword.length < 8) {
+      setError('New password must be at least 8 characters.');
+      return;
+    }
+    setLoading(true);
+    try {
+      await apiAuthService.resetPasswordWithOtp(email, otpCode, newPassword);
+      showToast('Password updated! Please sign in with your new password.');
+      switchMode('password');
+      setSuccessMsg('Password changed successfully. You can now sign in.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to reset password.');
     } finally {
       setLoading(false);
     }
@@ -132,10 +228,45 @@ export const LoginPage: React.FC<{ defaultRole?: UserRole }> = ({ defaultRole })
               </button>
             </div>
           )}
+          <div className="grid grid-cols-2 rounded-lg border border-light-surface-container bg-light-surface p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => switchMode('password')}
+              className={`rounded-md py-1.5 font-label transition-colors ${
+                authMode === 'password'
+                  ? 'bg-white text-light-primary shadow-sm font-semibold'
+                  : 'text-light-on-surface-variant hover:text-light-on-surface'
+              }`}
+            >
+              Password Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode('otp')}
+              className={`rounded-md py-1.5 font-label transition-colors ${
+                authMode === 'otp'
+                  ? 'bg-white text-light-primary shadow-sm font-semibold'
+                  : 'text-light-on-surface-variant hover:text-light-on-surface'
+              }`}
+            >
+              Login with OTP
+            </button>
+          </div>
+
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {error && (
               <div className="rounded border border-light-error bg-light-error-container px-4 py-3 font-body text-body-sm text-light-on-error-container">
                 {error}
+              </div>
+            )}
+            {successMsg && (
+              <div className="rounded border border-emerald-300 bg-emerald-50 px-4 py-3 font-body text-body-sm text-emerald-900">
+                {successMsg}
+                {devOtpHint && (
+                  <span className="block mt-1 font-mono font-semibold">
+                    Dev OTP Preview: {devOtpHint}
+                  </span>
+                )}
               </div>
             )}
 
@@ -159,28 +290,104 @@ export const LoginPage: React.FC<{ defaultRole?: UserRole }> = ({ defaultRole })
               </div>
             </label>
 
-            <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-lg text-light-on-surface">Password</span>
-              <div className="relative flex items-center">
-                <Lock className="h-4 w-4 text-light-outline absolute left-3.5 pointer-events-none" />
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-4 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:bg-light-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-100"
-                />
-              </div>
-            </label>
+            {authMode === 'password' && (
+              <label className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-label text-label-lg text-light-on-surface">Password</span>
+                  <button
+                    type="button"
+                    onClick={() => switchMode('forgot')}
+                    className="font-label text-label-sm text-light-primary hover:underline"
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
+                <div className="relative flex items-center">
+                  <Lock className="h-4 w-4 text-light-outline absolute left-3.5 pointer-events-none" />
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-4 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:bg-light-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-100"
+                  />
+                </div>
+              </label>
+            )}
+
+            {(authMode === 'otp' || authMode === 'forgot') && otpSent && (
+              <>
+                <label className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-label text-label-lg text-light-on-surface">6-Digit OTP</span>
+                    <button
+                      type="button"
+                      onClick={handleSendOtp}
+                      disabled={loading}
+                      className="font-label text-label-sm text-light-primary hover:underline"
+                    >
+                      Resend OTP
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value)}
+                    placeholder="Enter 6-digit code"
+                    className="w-full rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 font-mono text-body-md tracking-widest text-light-on-surface focus:border-light-primary focus:bg-light-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-100"
+                  />
+                </label>
+
+                {authMode === 'forgot' && (
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-label text-label-lg text-light-on-surface">
+                      New Password (min 8 characters)
+                    </span>
+                    <div className="relative flex items-center">
+                      <Lock className="h-4 w-4 text-light-outline absolute left-3.5 pointer-events-none" />
+                      <input
+                        type="password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="Enter new password"
+                        className="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-4 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:bg-light-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-100"
+                      />
+                    </div>
+                  </label>
+                )}
+              </>
+            )}
 
             <button
               type="submit"
               disabled={loading}
               className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded bg-light-primary px-5 py-2.5 font-label text-label-lg text-light-on-primary shadow-sm hover:bg-primary-800 disabled:opacity-60 transition-colors"
             >
-              <span>{loading ? 'Signing in...' : 'Sign In'}</span>
+              <span>
+                {loading
+                  ? 'Please wait...'
+                  : authMode === 'password'
+                  ? 'Sign In'
+                  : !otpSent
+                  ? 'Send OTP to Email'
+                  : authMode === 'otp'
+                  ? 'Verify OTP & Sign In'
+                  : 'Verify OTP & Change Password'}
+              </span>
               <ArrowRight className="h-4 w-4" />
             </button>
+
+            {authMode === 'forgot' && (
+              <button
+                type="button"
+                onClick={() => switchMode('password')}
+                className="font-label text-label-sm text-light-on-surface-variant hover:text-light-primary text-center"
+              >
+                Back to Password Sign In
+              </button>
+            )}
           </form>
 
           {/* One-click Demo Accounts */}

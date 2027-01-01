@@ -80,6 +80,81 @@ export const apiAuthService = {
     }
   },
 
+  async sendLoginOtp(email: string): Promise<{ expiresAtUtc?: string; devPreviewOtp?: string }> {
+    const normalizedEmail = email.trim().toLowerCase();
+    try {
+      const { data } = await httpClient.post<{ expiresAtUtc: string; devPreviewOtp?: string }>(
+        '/auth/login-otp/send',
+        { email: normalizedEmail }
+      );
+      return data;
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response) {
+        const detail = (err.response.data as { detail?: string })?.detail;
+        throw new Error(detail || 'Unable to send login OTP.');
+      }
+      throw new Error('Unable to reach OTP service.');
+    }
+  },
+
+  async loginWithOtp(email: string, otpCode: string): Promise<User> {
+    const normalizedEmail = email.trim().toLowerCase();
+    try {
+      const { data } = await httpClient.post<BackendAuthResponse>('/auth/login-otp/verify', {
+        email: normalizedEmail,
+        otpCode: otpCode.trim(),
+      });
+      localStorage.setItem('emrc_access_token_v1', data.accessToken);
+      if (data.refreshToken) {
+        localStorage.setItem('emrc_refresh_token_v1', data.refreshToken);
+      }
+      const user = mapBackendUser(data.user);
+      writeStorage(STORAGE_KEYS.AUTH_USER, user);
+      return user;
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response) {
+        const detail = (err.response.data as { detail?: string })?.detail;
+        throw new Error(detail || 'Invalid or expired login OTP.');
+      }
+      throw new Error('Unable to reach authentication server. Please try again.');
+    }
+  },
+
+  async sendForgotPasswordOtp(email: string): Promise<{ expiresAtUtc?: string; devPreviewOtp?: string }> {
+    const normalizedEmail = email.trim().toLowerCase();
+    try {
+      const { data } = await httpClient.post<{ expiresAtUtc: string; devPreviewOtp?: string }>(
+        '/auth/forgot-password/send-otp',
+        { email: normalizedEmail }
+      );
+      return data;
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response) {
+        const detail = (err.response.data as { detail?: string })?.detail;
+        throw new Error(detail || 'Unable to send password reset OTP.');
+      }
+      throw new Error('Unable to reach OTP service.');
+    }
+  },
+
+  async resetPasswordWithOtp(email: string, otpCode: string, newPassword: string): Promise<void> {
+    const normalizedEmail = email.trim().toLowerCase();
+    const { encryptedPassword } = await encryptPasswordForTransport(newPassword);
+    try {
+      await httpClient.post('/auth/forgot-password/reset', {
+        email: normalizedEmail,
+        otpCode: otpCode.trim(),
+        encryptedNewPassword: encryptedPassword,
+      });
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response) {
+        const detail = (err.response.data as { detail?: string })?.detail;
+        throw new Error(detail || 'Unable to reset password.');
+      }
+      throw new Error('Unable to reach authentication server. Please try again.');
+    }
+  },
+
   async verifyRegistrationOtp(email: string, otpCode: string): Promise<boolean> {
     const normalizedEmail = email.trim().toLowerCase();
     try {

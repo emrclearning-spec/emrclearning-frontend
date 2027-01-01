@@ -5,6 +5,7 @@ import { User, UserRole } from '../types';
 interface AuthContextValue {
   user: User | null;
   login: (email: string, password: string) => Promise<User>;
+  loginWithOtp: (email: string, otpCode: string) => Promise<User>;
   loginWithDemoRole: (role: UserRole) => Promise<User>;
   register: (payload: {
     name: string;
@@ -25,6 +26,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = useCallback(async (email: string, password: string) => {
     const logged = await services.auth.login(email, password);
+    setUser(logged);
+    return logged;
+  }, []);
+
+  const loginWithOtp = useCallback(async (email: string, otpCode: string) => {
+    const logged = await services.auth.loginWithOtp(email, otpCode);
     setUser(logged);
     return logged;
   }, []);
@@ -70,7 +77,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, login, loginWithDemoRole, register, updateProfile, logout }}>
+    <AuthContext.Provider value={{ user, login, loginWithOtp, loginWithDemoRole, register, updateProfile, logout }}>
       {children}
     </AuthContext.Provider>
   );

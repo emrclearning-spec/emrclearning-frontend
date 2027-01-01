@@ -81,15 +81,15 @@ export const AdminCourseWizardPage: React.FC = () => {
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
   const [description, setDescription] = useState('');
-  const [categoryId, setCategoryId] = useState('cat-digital-he');
-  const [subcategory, setSubcategory] = useState('EMRC Digital Pedagogy');
-  const [gradeLevel, setGradeLevel] = useState('UG / PG Faculty · OU Hyderabad');
+  const [categoryId, setCategoryId] = useState('');
+  const [subcategory, setSubcategory] = useState('');
+  const [gradeLevel, setGradeLevel] = useState('');
   const [language, setLanguage] = useState('English');
   const [difficulty, setDifficulty] = useState<Course['difficulty']>('Intermediate');
   const [targetAudienceRole, setTargetAudienceRole] = useState<CourseAudienceRole>('teacher');
-  const [qaAdminGroup, setQaAdminGroup] = useState<string[]>(['Prof. Patrick Anthony']);
-  const [trainerName, setTrainerName] = useState('Prof. Patrick Anthony');
-  const [trainerTitle, setTrainerTitle] = useState('EMRC Production & Faculty Lead');
+  const [qaAdminGroup, setQaAdminGroup] = useState<string[]>([]);
+  const [trainerName, setTrainerName] = useState('');
+  const [trainerTitle, setTrainerTitle] = useState('');
   const [trainers, setTrainers] = useState<
     { id?: string; name: string; role?: string; title?: string; subject?: string; dept?: string; department?: string }[]
   >([]);
@@ -103,86 +103,24 @@ export const AdminCourseWizardPage: React.FC = () => {
         { id?: string; name: string; role?: string; title?: string; subject?: string; dept?: string; department?: string }[]
       >('/admin/trainers')
       .then((res) => {
-        const list = res.data || [];
-        setTrainers(list);
-        if (!id && list.length > 0) {
-          const first = list[0];
-          setTrainerName(first.name);
-          setTrainerTitle(first.title || first.subject || first.department || first.dept || first.role || '');
-        }
+        setTrainers(res.data || []);
       })
       .catch(() => {
-        // Keep existing defaults if endpoint fails
+        // Ignore if trainers list fails
       });
   }, [id]);
-  const [trainerBio, setTrainerBio] = useState(
-    'Master Trainer and curriculum lead at EMRC Osmania University, Hyderabad.'
-  );
+  const [trainerBio, setTrainerBio] = useState('');
   const [trainerAvatar, setTrainerAvatar] = useState<string>(STITCH_IMAGES.trainerElena);
-  const [trainerTrainedCount, setTrainerTrainedCount] = useState<number>(2140);
+  const [trainerTrainedCount, setTrainerTrainedCount] = useState<number>(0);
   const [thumbnail, setThumbnail] = useState<string>('');
   const [thumbnailUrlInput, setThumbnailUrlInput] = useState('');
   const [promoYoutubeId, setPromoYoutubeId] = useState<string>('');
   const [promoVideoName, setPromoVideoName] = useState('');
-  const [youtubePlaylistUrl, setYoutubePlaylistUrl] = useState(
-    'https://www.youtube.com/@EmrcOsmania/playlists'
-  );
+  const [youtubePlaylistUrl, setYoutubePlaylistUrl] = useState('');
   const [promoModalOpen, setPromoModalOpen] = useState(false);
 
   // Step 2: Curriculum & Materials
-  const [modules, setModules] = useState<CourseModule[]>([
-    {
-      id: 'mod-wiz-1',
-      title: 'Module 1: Core Foundations & Instructional Design',
-      lessons: [
-        {
-          id: 'les-wiz-1',
-          title: '1.1 Digital Pedagogy Foundations',
-          type: 'video',
-          duration: '12:30',
-          durationMinutes: 13,
-          isFreePreview: true,
-          youtubeVideoId: '0QBxWMIfL5g',
-          summary: 'Core video lecture introducing digital teaching practices.',
-        },
-        {
-          id: 'les-wiz-2',
-          title: '1.2 Educator Handout & Rubric Blueprint (PDF)',
-          type: 'pdf',
-          duration: 'PDF · 2.4 MB',
-          durationMinutes: 10,
-          fileSize: '2.4 MB',
-          youtubeVideoId: '0gWXWQepgK8',
-          summary: 'Downloadable rubric checklist and classroom reference guide.',
-        },
-        {
-          id: 'les-wiz-3',
-          title: '1.3 Formative Assessment Checkpoint Quiz',
-          type: 'quiz',
-          duration: '1 question',
-          durationMinutes: 10,
-          passingScorePercent: 70,
-          youtubeVideoId: '70Qm8zwO_0w',
-          summary: 'Quick self-assessment to check mastery before moving forward.',
-          quizQuestions: [
-            {
-              id: 'qq-wiz-init-1',
-              prompt: 'Which rubric strategy gives students clear, actionable formative feedback?',
-              options: [
-                'Single-point rubric aligned to measurable outcomes',
-                'Unweighted score without comments',
-                'Once-a-semester summative rank only',
-                'Peer grading without criteria',
-              ],
-              correctOptionIndex: 0,
-              explanation:
-                'Single-point rubrics highlight strengths and next steps aligned with learning objectives.',
-            },
-          ],
-        },
-      ],
-    },
-  ]);
+  const [modules, setModules] = useState<CourseModule[]>([]);
   const [materials, setMaterials] = useState<CourseMaterial[]>([]);
   const [addLessonModuleId, setAddLessonModuleId] = useState<string | null>(null);
   const [dragSource, setDragSource] = useState<{ moduleId: string; lessonId: string } | null>(null);
@@ -198,17 +136,17 @@ export const AdminCourseWizardPage: React.FC = () => {
   );
 
   // Step 3: Pricing
-  const [onlinePrice, setOnlinePrice] = useState(1499);
-  const [offlinePrice, setOfflinePrice] = useState(2299);
-  const [livePrice, setLivePrice] = useState(3999);
-  const [basePrice, setBasePrice] = useState(2999);
-  const [couponCode, setCouponCode] = useState('OU2026');
+  const [onlinePrice, setOnlinePrice] = useState(0);
+  const [offlinePrice, setOfflinePrice] = useState(0);
+  const [livePrice, setLivePrice] = useState(0);
+  const [basePrice, setBasePrice] = useState(0);
+  const [couponCode, setCouponCode] = useState('');
 
   // Step 4: Publishing
   const [objectivesText, setObjectivesText] = useState('');
   const [audienceText, setAudienceText] = useState('');
-  const [pdHours, setPdHours] = useState(4.0);
-  const [tags, setTags] = useState<('featured' | 'popular' | 'trending')[]>(['featured']);
+  const [pdHours, setPdHours] = useState(0);
+  const [tags, setTags] = useState<('featured' | 'popular' | 'trending')[]>([]);
   const [publishStatus, setPublishStatus] = useState<CourseStatus>('published');
   const [submittedBanner, setSubmittedBanner] = useState(false);
 
@@ -228,11 +166,45 @@ export const AdminCourseWizardPage: React.FC = () => {
           byName.set(key, cat);
         }
       }
-      setCategories(Array.from(byName.values()));
+      const uniqueCats = Array.from(byName.values());
+      setCategories(uniqueCats);
       if (id && !existing) {
         setNotFound(true);
         setLoading(false);
         return;
+      }
+      if (!existing) {
+        setTitle('');
+        setSubtitle('');
+        setDescription('');
+        setCategoryId(uniqueCats[0]?.id || '');
+        setSubcategory('');
+        setGradeLevel('');
+        setLanguage('English');
+        setDifficulty('Intermediate');
+        setTargetAudienceRole('teacher');
+        setQaAdminGroup([]);
+        setTrainerName('');
+        setTrainerTitle('');
+        setTrainerBio('');
+        setTrainerTrainedCount(0);
+        setThumbnail('');
+        setThumbnailUrlInput('');
+        setPromoYoutubeId('');
+        setPromoVideoName('');
+        setYoutubePlaylistUrl('');
+        setModules([]);
+        setMaterials([]);
+        setOnlinePrice(0);
+        setOfflinePrice(0);
+        setLivePrice(0);
+        setBasePrice(0);
+        setCouponCode('');
+        setObjectivesText('');
+        setAudienceText('');
+        setPdHours(0);
+        setTags([]);
+        setPublishStatus('published');
       }
       if (existing) {
         setTitle(existing.title);
