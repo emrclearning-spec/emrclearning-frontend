@@ -7,6 +7,7 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { EMRC_CHANNEL_URL } from '../../assets/images';
+import { uploadMediaFile } from '../../services/api/storageService';
 import { CourseLesson } from '../../types';
 import { extractYoutubeId } from '../../utils/format';
 import { createBlankQuizQuestion, QuizBuilderPanel } from '../quiz/QuizBuilderPanel';
@@ -73,33 +74,41 @@ export const CurriculumItemPreviewModal: React.FC<CurriculumItemPreviewModalProp
     }
   };
 
-  const handleVideoFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleVideoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const objectUrl = URL.createObjectURL(file);
-    onUpdateLesson({
-      uploadedVideoUrl: objectUrl,
-      uploadedFileName: file.name,
-      youtubeVideoId: undefined,
-    });
-    setVideoUrlInput(objectUrl);
+    try {
+      const uploaded = await uploadMediaFile(file, 'videos');
+      onUpdateLesson({
+        uploadedVideoUrl: uploaded.blobPath,
+        uploadedFileName: file.name,
+        youtubeVideoId: undefined,
+      });
+      setVideoUrlInput(uploaded.readSasUrl || uploaded.blobPath);
+    } catch {
+      // keep existing lesson state on failed upload
+    }
   };
 
-  const handlePdfUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const sizeLabel =
       file.size >= 1024 * 1024
         ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
         : `${Math.max(1, Math.round(file.size / 1024))} KB`;
-    const objectUrl = URL.createObjectURL(file);
-    onUpdateLesson({
-      fileSize: sizeLabel,
-      duration: `PDF · ${sizeLabel}`,
-      pdfUrl: objectUrl,
-      uploadedFileName: file.name,
-      summary: lesson.summary || `Attached document: ${file.name}`,
-    });
+    try {
+      const uploaded = await uploadMediaFile(file, 'materials');
+      onUpdateLesson({
+        fileSize: sizeLabel,
+        duration: `PDF · ${sizeLabel}`,
+        pdfUrl: uploaded.blobPath,
+        uploadedFileName: file.name,
+        summary: lesson.summary || `Attached document: ${file.name}`,
+      });
+    } catch {
+      // keep existing lesson state on failed upload
+    }
   };
 
   const handleDownloadSamplePdf = () => {

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Calendar, CheckCircle2, Clock, Radio, Users, Video } from 'lucide-react';
+import { Calendar, CheckCircle2, Clock, Radio, Video } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { LiveSessionRoomModal } from '../../components/modals/LiveSessionRoomModal';
 import { LoadingState } from '../../components/ui/LoadingState';
@@ -11,7 +11,6 @@ import { PortalLayout } from '../../layouts/PortalLayout';
 import { services } from '../../services';
 import { LiveSession } from '../../types';
 import { formatCurrency } from '../../utils/format';
-import { sanitizeExternalUrl } from '../../utils/safeUrl';
 
 export const LiveSessionsPage: React.FC = () => {
   const { user } = useAuth();

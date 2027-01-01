@@ -9,6 +9,7 @@ import {
   PlayCircle,
   UploadCloud,
 } from 'lucide-react';
+import { uploadMediaFile } from '../../services/api/storageService';
 import { CourseLesson, CourseModule, QuizQuestion } from '../../types';
 import { extractYoutubeId } from '../../utils/format';
 import { createBlankQuizQuestion, QuizBuilderPanel } from '../quiz/QuizBuilderPanel';
@@ -73,18 +74,18 @@ export const AddLessonModal: React.FC<AddLessonModalProps> = ({
 
   const targetMod = modules.find((m) => m.id === targetModuleId) || modules[0];
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const sizeLabel =
       file.size >= 1024 * 1024
         ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
         : `${Math.max(1, Math.round(file.size / 1024))} KB`;
-    const objectUrl = URL.createObjectURL(file);
-    setUploadedFileName(file.name);
+    setError('');
+    setUploadedFileName(`${file.name} (uploading...)`);
     setUploadedFileSize(sizeLabel);
-    setUploadedObjectUrl(objectUrl);
     if (lessonType === 'video') {
+      const objectUrl = URL.createObjectURL(file);
       const videoEl = document.createElement('video');
       videoEl.preload = 'metadata';
       videoEl.onloadedmetadata = () => {
@@ -95,23 +96,26 @@ export const AddLessonModal: React.FC<AddLessonModalProps> = ({
           setDuration(`${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`);
           setDurationMinutes(Math.max(1, Math.round(totalSecs / 60)));
         }
+        URL.revokeObjectURL(objectUrl);
       };
       videoEl.src = objectUrl;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setUploadedObjectUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
     if (!title.trim()) {
       setTitle(file.name.replace(/\.[^/.]+$/, ''));
     }
     if (lessonType === 'pdf') {
       setDuration(`PDF · ${sizeLabel}`);
     }
-    setError('');
+    try {
+      const containerKey = lessonType === 'pdf' ? 'materials' : 'videos';
+      const uploaded = await uploadMediaFile(file, containerKey);
+      setUploadedFileName(file.name);
+      setUploadedObjectUrl(uploaded.blobPath);
+    } catch {
+      setUploadedFileName('');
+      setUploadedObjectUrl('');
+      setError('Upload failed. Please check file type/size and try again.');
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {

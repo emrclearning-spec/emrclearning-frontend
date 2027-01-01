@@ -108,28 +108,7 @@ export const AdminLiveSessionsPage: React.FC = () => {
   };
 
   if (loading) {
-    const isSessionPast = (label: string): boolean => {
-    const trimmed = label.trim();
-    if (/^(today|tomorrow)\b/i.test(trimmed)) return false;
-    const match = trimmed.match(/^([A-Za-z]{3,9})\s+(\d{1,2})(?:\s*[·•-]\s*(\d{1,2}):(\d{2}))?/);
-    if (!match) return false;
-    const now = new Date();
-    const year = now.getFullYear();
-    const hh = match[3] ?? '23';
-    const mm = match[4] ?? '59';
-    let parsed = new Date(`${match[1]} ${match[2]}, ${year} ${hh}:${mm}:00`);
-    if (Number.isNaN(parsed.getTime())) return false;
-    // If the date is more than 180 days ahead (e.g., Dec 24 when current date is Jan 1), it belongs to the previous year
-    if (parsed.getTime() - now.getTime() > 180 * 24 * 60 * 60 * 1000) {
-      parsed = new Date(`${match[1]} ${match[2]}, ${year - 1} ${hh}:${mm}:00`);
-    }
-    return parsed.getTime() < now.getTime();
-  };
-
-  const activeSessions = sessions.filter((s) => !isSessionPast(s.timeLabel));
-  const pastSessions = sessions.filter((s) => isSessionPast(s.timeLabel));
-
-  return (
+    return (
       <AdminLayout pageTitle="Live Training Sessions">
         <LoadingState />
       </AdminLayout>

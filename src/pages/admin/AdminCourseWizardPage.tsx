@@ -288,8 +288,8 @@ export const AdminCourseWizardPage: React.FC = () => {
   const firstCourseVideoId = useMemo(() => {
     for (const mod of modules) {
       for (const lesson of mod.lessons) {
-        if (lesson.type === 'video' && lesson.youtubeId) {
-          const extracted = extractYoutubeId(lesson.youtubeId);
+        if (lesson.type === 'video' && lesson.youtubeVideoId) {
+          const extracted = extractYoutubeId(lesson.youtubeVideoId);
           if (extracted) return extracted;
         }
       }
