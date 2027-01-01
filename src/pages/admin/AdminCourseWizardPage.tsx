@@ -822,7 +822,6 @@ export const AdminCourseWizardPage: React.FC = () => {
               ] as const
             ).map((item, idx) => {
               const active = step === item.num;
-<<<<<<< HEAD
               const completed = step > item.num;
               return (
                 <React.Fragment key={item.num}>
@@ -834,24 +833,6 @@ export const AdminCourseWizardPage: React.FC = () => {
                         setStep(item.num);
                       }}
                       className={`w-full flex items-center justify-center gap-2.5 py-2 px-2 text-center transition-colors border-b-2 ${
-=======
-  return (
-                <li key={item.num}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (step === 1 && item.num > 1 && !validateStep1()) return;
-                      setStep(item.num);
-                    }}
-                    className={`w-full flex items-center gap-3 rounded p-3 text-left transition-colors ${
-                      active
-                        ? 'bg-light-primary-container/60'
-                        : 'bg-light-surface hover:bg-light-surface-container-low'
-                    }`}
-                  >
-                    <span
-                      className={`inline-flex h-7 w-7 items-center justify-center rounded-full font-label text-label-md shrink-0 ${
->>>>>>> 772c9220160ddc3c6f247461065063a0459de709
                         active
                           ? 'border-light-primary'
                           : 'border-transparent hover:border-light-outline-variant/50'
