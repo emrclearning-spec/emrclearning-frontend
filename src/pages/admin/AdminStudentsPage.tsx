@@ -14,7 +14,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { AdminLayout } from '../../layouts/AdminLayout';
 import { services } from '../../services';
 import { httpClient } from '../../services/api/httpClient';
-import { Course, Enrollment, User } from '../../types';
+import { Course, User } from '../../types';
 import { downloadCsv } from '../../utils/format';
 
 interface StudentEnrollmentItem {

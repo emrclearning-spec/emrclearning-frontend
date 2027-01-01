@@ -685,46 +685,6 @@ export const AdminCourseWizardPage: React.FC = () => {
   }
 
   if (notFound) {
-    const validateStep1 = (): boolean => {
-    const step1Errors: Record<string, string> = {};
-    if (!title.trim() || title.trim().length < 3) {
-      step1Errors.title = 'Course title must be at least 3 characters.';
-    }
-    if (!subtitle.trim()) {
-      step1Errors.subtitle = 'Please add a short course subtitle.';
-    }
-    if (!description.trim() || description.trim().length < 15) {
-      step1Errors.description = 'Description must be at least 15 characters.';
-    }
-    if (!categoryId) {
-      step1Errors.categoryId = 'Category is required.';
-    }
-    if (!subcategory.trim()) {
-      step1Errors.subcategory = 'Subcategory is required.';
-    }
-    if (!language.trim()) {
-      step1Errors.language = 'Language is required.';
-    }
-    if (!targetAudienceRole) {
-      step1Errors.targetAudienceRole = 'Target portal audience is required.';
-    }
-    if (!difficulty) {
-      step1Errors.difficulty = 'Difficulty level is required.';
-    }
-    if (!gradeLevel.trim()) {
-      step1Errors.gradeLevel = 'Target academic level is required.';
-    }
-    if (!trainerName.trim()) {
-      step1Errors.trainerName = 'Master trainer name is required.';
-    }
-    setErrors(step1Errors);
-    if (Object.keys(step1Errors).length > 0) {
-      showToast('Please fill in all mandatory (*) fields before continuing.', 'error');
-      return false;
-    }
-    return true;
-  };
-
   return (
       <div className="min-h-screen flex items-center justify-center bg-light-surface p-6">
         <div className="max-w-md w-full">
@@ -833,46 +793,6 @@ export const AdminCourseWizardPage: React.FC = () => {
               ] as const
             ).map((item) => {
               const active = step === item.num;
-              const validateStep1 = (): boolean => {
-    const step1Errors: Record<string, string> = {};
-    if (!title.trim() || title.trim().length < 3) {
-      step1Errors.title = 'Course title must be at least 3 characters.';
-    }
-    if (!subtitle.trim()) {
-      step1Errors.subtitle = 'Please add a short course subtitle.';
-    }
-    if (!description.trim() || description.trim().length < 15) {
-      step1Errors.description = 'Description must be at least 15 characters.';
-    }
-    if (!categoryId) {
-      step1Errors.categoryId = 'Category is required.';
-    }
-    if (!subcategory.trim()) {
-      step1Errors.subcategory = 'Subcategory is required.';
-    }
-    if (!language.trim()) {
-      step1Errors.language = 'Language is required.';
-    }
-    if (!targetAudienceRole) {
-      step1Errors.targetAudienceRole = 'Target portal audience is required.';
-    }
-    if (!difficulty) {
-      step1Errors.difficulty = 'Difficulty level is required.';
-    }
-    if (!gradeLevel.trim()) {
-      step1Errors.gradeLevel = 'Target academic level is required.';
-    }
-    if (!trainerName.trim()) {
-      step1Errors.trainerName = 'Master trainer name is required.';
-    }
-    setErrors(step1Errors);
-    if (Object.keys(step1Errors).length > 0) {
-      showToast('Please fill in all mandatory (*) fields before continuing.', 'error');
-      return false;
-    }
-    return true;
-  };
-
   return (
                 <li key={item.num}>
                   <button
@@ -1211,46 +1131,6 @@ export const AdminCourseWizardPage: React.FC = () => {
                       { name: 'Dr. Farhana Begum', code: 'FB' },
                     ].map(({ name: mentor, code }) => {
                       const selected = qaAdminGroup.includes(mentor);
-                      const validateStep1 = (): boolean => {
-    const step1Errors: Record<string, string> = {};
-    if (!title.trim() || title.trim().length < 3) {
-      step1Errors.title = 'Course title must be at least 3 characters.';
-    }
-    if (!subtitle.trim()) {
-      step1Errors.subtitle = 'Please add a short course subtitle.';
-    }
-    if (!description.trim() || description.trim().length < 15) {
-      step1Errors.description = 'Description must be at least 15 characters.';
-    }
-    if (!categoryId) {
-      step1Errors.categoryId = 'Category is required.';
-    }
-    if (!subcategory.trim()) {
-      step1Errors.subcategory = 'Subcategory is required.';
-    }
-    if (!language.trim()) {
-      step1Errors.language = 'Language is required.';
-    }
-    if (!targetAudienceRole) {
-      step1Errors.targetAudienceRole = 'Target portal audience is required.';
-    }
-    if (!difficulty) {
-      step1Errors.difficulty = 'Difficulty level is required.';
-    }
-    if (!gradeLevel.trim()) {
-      step1Errors.gradeLevel = 'Target academic level is required.';
-    }
-    if (!trainerName.trim()) {
-      step1Errors.trainerName = 'Master trainer name is required.';
-    }
-    setErrors(step1Errors);
-    if (Object.keys(step1Errors).length > 0) {
-      showToast('Please fill in all mandatory (*) fields before continuing.', 'error');
-      return false;
-    }
-    return true;
-  };
-
   return (
                         <button
                           key={mentor}
@@ -1415,46 +1295,6 @@ export const AdminCourseWizardPage: React.FC = () => {
                 dragOverTarget?.moduleId === mod.id &&
                 !dragOverTarget.lessonId;
 
-              const validateStep1 = (): boolean => {
-    const step1Errors: Record<string, string> = {};
-    if (!title.trim() || title.trim().length < 3) {
-      step1Errors.title = 'Course title must be at least 3 characters.';
-    }
-    if (!subtitle.trim()) {
-      step1Errors.subtitle = 'Please add a short course subtitle.';
-    }
-    if (!description.trim() || description.trim().length < 15) {
-      step1Errors.description = 'Description must be at least 15 characters.';
-    }
-    if (!categoryId) {
-      step1Errors.categoryId = 'Category is required.';
-    }
-    if (!subcategory.trim()) {
-      step1Errors.subcategory = 'Subcategory is required.';
-    }
-    if (!language.trim()) {
-      step1Errors.language = 'Language is required.';
-    }
-    if (!targetAudienceRole) {
-      step1Errors.targetAudienceRole = 'Target portal audience is required.';
-    }
-    if (!difficulty) {
-      step1Errors.difficulty = 'Difficulty level is required.';
-    }
-    if (!gradeLevel.trim()) {
-      step1Errors.gradeLevel = 'Target academic level is required.';
-    }
-    if (!trainerName.trim()) {
-      step1Errors.trainerName = 'Master trainer name is required.';
-    }
-    setErrors(step1Errors);
-    if (Object.keys(step1Errors).length > 0) {
-      showToast('Please fill in all mandatory (*) fields before continuing.', 'error');
-      return false;
-    }
-    return true;
-  };
-
   return (
                 <div
                   key={mod.id}
@@ -1539,46 +1379,6 @@ export const AdminCourseWizardPage: React.FC = () => {
                           dragOverTarget?.moduleId === mod.id &&
                           dragOverTarget?.lessonId === lesson.id &&
                           dragSource.lessonId !== lesson.id;
-
-                        const validateStep1 = (): boolean => {
-    const step1Errors: Record<string, string> = {};
-    if (!title.trim() || title.trim().length < 3) {
-      step1Errors.title = 'Course title must be at least 3 characters.';
-    }
-    if (!subtitle.trim()) {
-      step1Errors.subtitle = 'Please add a short course subtitle.';
-    }
-    if (!description.trim() || description.trim().length < 15) {
-      step1Errors.description = 'Description must be at least 15 characters.';
-    }
-    if (!categoryId) {
-      step1Errors.categoryId = 'Category is required.';
-    }
-    if (!subcategory.trim()) {
-      step1Errors.subcategory = 'Subcategory is required.';
-    }
-    if (!language.trim()) {
-      step1Errors.language = 'Language is required.';
-    }
-    if (!targetAudienceRole) {
-      step1Errors.targetAudienceRole = 'Target portal audience is required.';
-    }
-    if (!difficulty) {
-      step1Errors.difficulty = 'Difficulty level is required.';
-    }
-    if (!gradeLevel.trim()) {
-      step1Errors.gradeLevel = 'Target academic level is required.';
-    }
-    if (!trainerName.trim()) {
-      step1Errors.trainerName = 'Master trainer name is required.';
-    }
-    setErrors(step1Errors);
-    if (Object.keys(step1Errors).length > 0) {
-      showToast('Please fill in all mandatory (*) fields before continuing.', 'error');
-      return false;
-    }
-    return true;
-  };
 
   return (
                           <div
