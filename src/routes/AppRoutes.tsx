@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { AdminAnnouncementsPage } from '../pages/admin/AdminAnnouncementsPage';
+import { AdminCouponsPage } from '../pages/admin/AdminCouponsPage';
 import { AdminCategoriesPage } from '../pages/admin/AdminCategoriesPage';
 import { AdminCoursesPage } from '../pages/admin/AdminCoursesPage';
 import { AdminCourseWizardPage } from '../pages/admin/AdminCourseWizardPage';
@@ -308,6 +309,14 @@ export const AppRoutes: React.FC = () => {
         element={
           <ProtectedRoute allowedRole="admin">
             <AdminAnnouncementsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/coupons"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <AdminCouponsPage />
           </ProtectedRoute>
         }
       />

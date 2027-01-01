@@ -5,6 +5,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
 import { services } from '../../services';
+import { apiCouponService, Coupon } from '../../services/api/couponService';
+import { apiPaymentService } from '../../services/api/paymentService';
 import { AccessFormat, Course } from '../../types';
 import { formatCurrency } from '../../utils/format';
 import { SafeImage } from '../ui/SafeImage';
@@ -17,15 +19,20 @@ export const CartDrawerModal: React.FC = () => {
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [couponCode, setCouponCode] = useState('');
-  const [couponApplied, setCouponApplied] = useState(false);
+  const [appliedCouponCode, setAppliedCouponCode] = useState<string | undefined>(undefined);
+  const [discountPercent, setDiscountPercent] = useState(0);
+  const [availableCoupons, setAvailableCoupons] = useState<Coupon[]>([]);
   const [processing, setProcessing] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'district'>('card');
 
   useEffect(() => {
     if (isCartOpen) {
       services.courses.getAll().then(setCourses);
+      if (user && (user.role === 'teacher' || user.role === 'student')) {
+        apiCouponService.getMyCoupons().then(setAvailableCoupons).catch(() => setAvailableCoupons([]));
+      }
     }
-  }, [isCartOpen]);
+  }, [isCartOpen, user]);
 
   if (!isCartOpen) return null;
 
@@ -39,17 +46,33 @@ export const CartDrawerModal: React.FC = () => {
     .filter((x): x is { courseId: string; format: AccessFormat; course: Course; price: number } => Boolean(x));
 
   const subtotal = detailedItems.reduce((sum, item) => sum + item.price, 0);
-  const discount = couponApplied ? Math.round(subtotal * 0.15) : 0;
+  const discount = discountPercent > 0 ? Math.round((subtotal * discountPercent) / 100) : 0;
   const total = Math.max(0, subtotal - discount);
 
-  const handleApplyCoupon = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (couponCode.trim().toUpperCase() === 'TEACH2026') {
-      setCouponApplied(true);
-      showToast('Educator promo TEACH2026 applied (15% off).');
-    } else {
-      showToast('Try promo code TEACH2026 for 15% educator discount.', 'info');
+  const applyCodeValue = async (rawCode: string) => {
+    const trimmed = rawCode.trim().toUpperCase();
+    if (!trimmed) return;
+    try {
+      const audience = user?.role === 'student' ? 'student' : user?.role === 'teacher' ? 'teacher' : undefined;
+      const res = await apiCouponService.validateCoupon(trimmed, audience);
+      if (res.valid) {
+        setCouponCode(res.code);
+        setAppliedCouponCode(res.code);
+        setDiscountPercent(res.discountPercent);
+        showToast(res.message);
+      } else {
+        setAppliedCouponCode(undefined);
+        setDiscountPercent(0);
+        showToast(res.message, 'error');
+      }
+    } catch {
+      showToast('Unable to validate coupon code right now.', 'error');
     }
+  };
+
+  const handleApplyCoupon = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await applyCodeValue(couponCode);
   };
 
   const handleCheckout = async () => {
@@ -65,8 +88,11 @@ export const CartDrawerModal: React.FC = () => {
                 : 'teacher'
             );
       for (const item of detailedItems) {
-        const finalPrice = couponApplied ? Math.round(item.price * 0.85) : item.price;
-        await services.payments.createPurchase({
+        const finalPrice =
+          discountPercent > 0
+            ? Math.round(item.price * (1 - discountPercent / 100))
+            : item.price;
+        await apiPaymentService.createPurchase({
           teacherId: activeUser.id,
           teacherName: activeUser.name,
           teacherRoleLabel: activeUser.subject,
@@ -74,6 +100,7 @@ export const CartDrawerModal: React.FC = () => {
           courseTitle: item.course.title,
           format: item.format,
           amount: finalPrice,
+          couponCode: appliedCouponCode,
         });
       }
       clearCart();
@@ -191,7 +218,7 @@ export const CartDrawerModal: React.FC = () => {
                   type="text"
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value)}
-                  placeholder="Promo code (e.g. TEACH2026)"
+                  placeholder="Enter promo code"
                   className="flex-1 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:outline-none"
                 />
                 <button
@@ -201,6 +228,28 @@ export const CartDrawerModal: React.FC = () => {
                   Apply
                 </button>
               </form>
+
+              {availableCoupons.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-label text-label-sm text-light-on-surface-variant">
+                    Available for you:
+                  </span>
+                  {availableCoupons.map((cpn) => (
+                    <button
+                      key={cpn.id}
+                      type="button"
+                      onClick={() => applyCodeValue(cpn.code)}
+                      className={`rounded-full border px-2.5 py-0.5 font-mono text-xs transition-colors ${
+                        appliedCouponCode === cpn.code
+                          ? 'border-light-primary bg-light-primary text-white'
+                          : 'border-dashed border-light-primary/50 bg-indigo-50 text-light-primary hover:bg-indigo-100'
+                      }`}
+                    >
+                      {cpn.code} ({cpn.discountPercent}% off)
+                    </button>
+                  ))}
+                </div>
+              )}
 
               <div className="rounded-md border border-light-surface-container bg-light-surface p-4 flex flex-col gap-2">
                 <p className="font-label text-label-md text-light-on-surface-variant">Mock Checkout Method</p>
@@ -241,9 +290,9 @@ export const CartDrawerModal: React.FC = () => {
               <span>Subtotal</span>
               <span className="font-mono tabular-nums">{formatCurrency(subtotal, true)}</span>
             </div>
-            {couponApplied && (
+            {discountPercent > 0 && (
               <div className="flex items-center justify-between font-body text-body-sm text-success">
-                <span>Educator Promo (TEACH2026)</span>
+                <span>Promo ({appliedCouponCode} · {discountPercent}% off)</span>
                 <span className="font-mono tabular-nums">-{formatCurrency(discount, true)}</span>
               </div>
             )}

@@ -130,6 +130,7 @@ export interface Enrollment {
   offlineDownloadedLessonIds: string[];
   isOfflinePackageDownloaded: boolean;
   bookmarkedLessonIds: string[];
+  lessonPositionSeconds?: Record<string, number>;
   lastLessonId: string;
   progressPercent: number;
   enrolledAt: string;

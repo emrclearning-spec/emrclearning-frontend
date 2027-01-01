@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { EMRC_CHANNEL_URL, STITCH_IMAGES } from '../../assets/images';
+import { PortalCouponBanner } from '../../components/common/PortalCouponBanner';
 import { LiveSessionRoomModal } from '../../components/modals/LiveSessionRoomModal';
 import { CategoryIcon } from '../../components/ui/CategoryIcon';
 import { SafeImage } from '../../components/ui/SafeImage';
@@ -83,6 +84,9 @@ export const LandingPage: React.FC = () => {
 
   return (
     <PublicLayout searchQuery={searchQuery} onSearchChange={setSearchQuery} portalMode="teacher">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-4">
+        <PortalCouponBanner audience="teacher" />
+      </div>
       {/* Hero Section */}
       <section className="border-b border-light-surface-container bg-gradient-to-br from-[#F8FAFF] via-[#F1F5FF] to-[#EEF2FF] text-light-on-surface py-8 sm:py-12 lg:py-16">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 sm:gap-10 px-4 sm:px-6 lg:grid-cols-12">

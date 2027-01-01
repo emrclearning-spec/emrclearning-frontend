@@ -144,6 +144,7 @@ export const apiPaymentService = {
     courseTitle: string;
     format: AccessFormat;
     amount: number;
+    couponCode?: string;
   }): Promise<Purchase> {
     const formatMap: Record<AccessFormat, string> = {
       online: 'Online',
@@ -152,6 +153,7 @@ export const apiPaymentService = {
     };
     const { data: order } = await httpClient.post<RazorpayOrderResponse>('/payments/razorpay/order', {
       items: [{ courseId: input.courseId, format: formatMap[input.format] }],
+      couponCode: input.couponCode || undefined,
       idempotencyKey: `${input.teacherId}-${input.courseId}-${Date.now()}`,
     });
 

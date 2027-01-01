@@ -16,6 +16,7 @@ interface BackendEnrollmentDto {
   offlineDownloadedLessonIds: string[];
   isOfflinePackageDownloaded: boolean;
   bookmarkedLessonIds: string[];
+  lessonPositionSeconds?: Record<string, number>;
   lastLessonId?: string;
   progressPercent: number;
   enrolledAtUtc: string;
@@ -57,6 +58,7 @@ function mapEnrollment(raw: BackendEnrollmentDto): Enrollment {
     offlineDownloadedLessonIds: raw.offlineDownloadedLessonIds ?? [],
     isOfflinePackageDownloaded: Boolean(raw.isOfflinePackageDownloaded),
     bookmarkedLessonIds: raw.bookmarkedLessonIds ?? [],
+    lessonPositionSeconds: raw.lessonPositionSeconds ?? {},
     lastLessonId: raw.lastLessonId ?? '',
     progressPercent: Number(raw.progressPercent) || 0,
     enrolledAt: raw.enrolledAtUtc ? raw.enrolledAtUtc.slice(0, 10) : new Date().toISOString().slice(0, 10),
@@ -136,6 +138,18 @@ export const apiEnrollmentService = {
   ): Promise<Enrollment> {
     const { data } = await httpClient.post<BackendEnrollmentDto>(
       `/learning/courses/${courseId}/lessons/${lessonId}/bookmark`
+    );
+    return mapEnrollment(data);
+  },
+
+  async saveLessonPosition(
+    courseId: string,
+    lessonId: string,
+    positionSeconds: number
+  ): Promise<Enrollment> {
+    const { data } = await httpClient.post<BackendEnrollmentDto>(
+      `/learning/courses/${courseId}/lessons/${lessonId}/position`,
+      { positionSeconds: Math.max(0, Math.floor(positionSeconds)) }
     );
     return mapEnrollment(data);
   },

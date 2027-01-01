@@ -23,6 +23,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { services } from '../../services';
+import { apiEnrollmentService } from '../../services/api/enrollmentService';
 import { Course, CourseLesson, CourseQuestion, Enrollment, ReflectionNote } from '../../types';
 import { getRelatedCourses } from '../../utils/courseRecommendations';
 
@@ -55,6 +56,59 @@ export const CourseLearningPlayerPage: React.FC = () => {
   const [showQuizVideo, setShowQuizVideo] = useState(false);
   const youtubeIframeRef = useRef<HTMLIFrameElement | null>(null);
   const autoCompletedRef = useRef<Set<string>>(new Set());
+  const lastSavedTickRef = useRef<number>(0);
+  const lastSyncedTickRef = useRef<number>(0);
+
+  const getProgressStorageKey = (uid: string, cid: string, lid: string) =>
+    `ou_video_resume_${uid}_${cid}_${lid}`;
+
+  const getSavedSeconds = (uid: string, cid: string, lid: string): number => {
+    const serverSec = enrollment?.lessonPositionSeconds?.[lid];
+    if (typeof serverSec === 'number' && Number.isFinite(serverSec) && serverSec >= 2) {
+      return Math.floor(serverSec);
+    }
+    try {
+      const raw = localStorage.getItem(getProgressStorageKey(uid, cid, lid));
+      const parsed = raw ? Number(raw) : 0;
+      return Number.isFinite(parsed) && parsed >= 2 ? Math.floor(parsed) : 0;
+    } catch {
+      return 0;
+    }
+  };
+
+  const syncPlaybackToServer = (cid: string, lid: string, seconds: number) => {
+    const sec = Math.max(0, Math.floor(seconds));
+    apiEnrollmentService
+      .saveLessonPosition(cid, lid, sec)
+      .then((updated) => setEnrollment(updated))
+      .catch(() => {
+        // Ignore transient sync errors; localStorage still retains position
+      });
+  };
+
+  const savePlaybackSeconds = (uid: string, cid: string, lid: string, seconds: number, forceSync = false) => {
+    const sec = Math.floor(seconds);
+    if (sec < 2) return;
+    try {
+      localStorage.setItem(getProgressStorageKey(uid, cid, lid), String(sec));
+    } catch {
+      // Ignore storage quota errors
+    }
+    if (forceSync || Math.abs(sec - lastSyncedTickRef.current) >= 10) {
+      lastSyncedTickRef.current = sec;
+      syncPlaybackToServer(cid, lid, sec);
+    }
+  };
+
+  const clearPlaybackSeconds = (uid: string, cid: string, lid: string) => {
+    try {
+      localStorage.removeItem(getProgressStorageKey(uid, cid, lid));
+    } catch {
+      // Ignore storage errors
+    }
+    lastSyncedTickRef.current = 0;
+    syncPlaybackToServer(cid, lid, 0);
+  };
 
   // Forms
   const [noteInput, setNoteInput] = useState('');
@@ -148,7 +202,13 @@ export const CourseLearningPlayerPage: React.FC = () => {
             : parsed?.event === 'infoDelivery'
             ? parsed?.info?.playerState
             : undefined;
+        const ytTime = parsed?.info?.currentTime;
+        if (typeof ytTime === 'number' && course && Math.abs(ytTime - lastSavedTickRef.current) >= 3) {
+          lastSavedTickRef.current = ytTime;
+          savePlaybackSeconds(teacherId, course.id, currentLesson.id, ytTime);
+        }
         if (state === 0) {
+          if (course) clearPlaybackSeconds(teacherId, course.id, currentLesson.id);
           handleAutoCompleteLesson(currentLesson.id);
         }
       } catch {
@@ -499,7 +559,26 @@ export const CourseLearningPlayerPage: React.FC = () => {
                   src={currentLesson.uploadedVideoUrl}
                   controls
                   autoPlay
-                  onEnded={() => handleAutoCompleteLesson(currentLesson.id)}
+                  onLoadedMetadata={(e) => {
+                    const resumeSec = getSavedSeconds(teacherId, course.id, currentLesson.id);
+                    if (resumeSec >= 2 && e.currentTarget.duration > resumeSec + 2) {
+                      e.currentTarget.currentTime = resumeSec;
+                    }
+                  }}
+                  onTimeUpdate={(e) => {
+                    const now = e.currentTarget.currentTime;
+                    if (Math.abs(now - lastSavedTickRef.current) >= 2) {
+                      lastSavedTickRef.current = now;
+                      savePlaybackSeconds(teacherId, course.id, currentLesson.id, now);
+                    }
+                  }}
+                  onPause={(e) => {
+                    savePlaybackSeconds(teacherId, course.id, currentLesson.id, e.currentTarget.currentTime, true);
+                  }}
+                  onEnded={() => {
+                    clearPlaybackSeconds(teacherId, course.id, currentLesson.id);
+                    handleAutoCompleteLesson(currentLesson.id);
+                  }}
                   className="h-full w-full"
                 />
               ) : isPlaying && currentLesson?.youtubeVideoId ? (
@@ -507,7 +586,11 @@ export const CourseLearningPlayerPage: React.FC = () => {
                   <iframe
                     ref={youtubeIframeRef}
                     key={currentLesson.youtubeVideoId}
-                    src={`https://www.youtube.com/embed/${currentLesson.youtubeVideoId}?autoplay=1&rel=0&enablejsapi=1`}
+                    src={`https://www.youtube.com/embed/${currentLesson.youtubeVideoId}?autoplay=1&rel=0&enablejsapi=1${
+                      getSavedSeconds(teacherId, course.id, currentLesson.id) >= 2
+                        ? `&start=${getSavedSeconds(teacherId, course.id, currentLesson.id)}`
+                        : ''
+                    }`}
                     title={currentLesson.title}
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen

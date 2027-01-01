@@ -11,6 +11,7 @@ import {
 import { Link } from 'react-router-dom';
 import { SANSKRIT_ACADEMY_URL, STITCH_IMAGES } from '../../assets/images';
 import { PortalSignInCard } from '../../components/auth/PortalSignInCard';
+import { PortalCouponBanner } from '../../components/common/PortalCouponBanner';
 import { SafeImage } from '../../components/ui/SafeImage';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -71,6 +72,9 @@ export const StudentLandingPage: React.FC = () => {
 
   return (
     <PublicLayout searchQuery={searchQuery} onSearchChange={setSearchQuery} portalMode="student">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-4">
+        <PortalCouponBanner audience="student" />
+      </div>
       {/* Student Hero */}
       <section className="border-b border-light-surface-container bg-gradient-to-br from-[#F8FAFF] via-[#F1F5FF] to-[#EEF2FF] text-light-on-surface py-10 sm:py-14">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 sm:px-6 lg:grid-cols-12">

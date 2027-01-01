@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { CartDrawerModal } from '../components/modals/CartDrawerModal';
+import { PortalCouponBanner } from '../components/common/PortalCouponBanner';
 import { SafeImage } from '../components/ui/SafeImage';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -302,6 +303,7 @@ export const StudentLayout: React.FC<StudentLayoutProps> = ({
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto flex flex-col gap-6 sm:gap-8">
+          <PortalCouponBanner audience="student" />
           {children}
         </main>
       </div>

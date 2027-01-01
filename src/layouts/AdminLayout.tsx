@@ -16,6 +16,7 @@ import {
   PlusSquare,
   Search,
   ShieldCheck,
+  Tag,
   Users,
   Video,
   X,
@@ -200,6 +201,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
         <NavLink to="/admin/announcements" className={navLinkClass} onClick={() => setMobileOpen(false)}>
           <Megaphone className="h-4 w-4" aria-hidden="true" />
           <span>Announcements</span>
+        </NavLink>
+        <NavLink to="/admin/coupons" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+          <Tag className="h-4 w-4" aria-hidden="true" />
+          <span>Coupons &amp; Discounts</span>
         </NavLink>
         <NavLink to="/admin/qa" className={navLinkClass} onClick={() => setMobileOpen(false)}>
           <MessageSquare className="h-4 w-4" aria-hidden="true" />
