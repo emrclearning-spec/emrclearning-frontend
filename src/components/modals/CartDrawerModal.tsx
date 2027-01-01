@@ -66,7 +66,6 @@ export const CartDrawerModal: React.FC = () => {
             );
       for (const item of detailedItems) {
         const finalPrice = couponApplied ? Math.round(item.price * 0.85) : item.price;
-        await services.enrollments.enrollOrUpgrade(activeUser.id, item.course.id, item.format);
         await services.payments.createPurchase({
           teacherId: activeUser.id,
           teacherName: activeUser.name,
@@ -86,6 +85,8 @@ export const CartDrawerModal: React.FC = () => {
         showToast('Training access unlocked! Redirecting to My Trainings.');
         navigate('/teacher/courses');
       }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Payment failed. Please try again.', 'error');
     } finally {
       setProcessing(false);
     }

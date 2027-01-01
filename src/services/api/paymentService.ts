@@ -52,6 +52,79 @@ function mapPurchase(raw: BackendPurchaseDto): Purchase {
   };
 }
 
+interface RazorpayHandlerResponse {
+  razorpay_payment_id: string;
+  razorpay_order_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayCheckoutInstance {
+  open: () => void;
+  on: (event: string, cb: (resp: { error?: { description?: string } }) => void) => void;
+}
+
+type RazorpayConstructor = new (options: Record<string, unknown>) => RazorpayCheckoutInstance;
+
+function loadRazorpayCheckout(): Promise<RazorpayConstructor> {
+  const existing = (window as unknown as { Razorpay?: RazorpayConstructor }).Razorpay;
+  if (existing) return Promise.resolve(existing);
+
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => {
+      const ctor = (window as unknown as { Razorpay?: RazorpayConstructor }).Razorpay;
+      if (ctor) resolve(ctor);
+      else reject(new Error('Razorpay Checkout SDK failed to initialize.'));
+    };
+    script.onerror = () => reject(new Error('Unable to load Razorpay Checkout SDK.'));
+    document.head.appendChild(script);
+  });
+}
+
+async function openRazorpayModal(
+  order: RazorpayOrderResponse,
+  meta: { name?: string; description: string }
+): Promise<RazorpayHandlerResponse> {
+  if (!order.razorpayKeyId) {
+    throw new Error('Razorpay Key ID is missing from the server order response.');
+  }
+  const Razorpay = await loadRazorpayCheckout();
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const rzp = new Razorpay({
+      key: order.razorpayKeyId,
+      amount: order.amountPaise,
+      currency: order.currency || 'INR',
+      name: 'EMRC Learning Hub',
+      description: meta.description,
+      order_id: order.razorpayOrderId,
+      prefill: meta.name ? { name: meta.name } : undefined,
+      theme: { color: '#0F4C81' },
+      handler: (response: RazorpayHandlerResponse) => {
+        settled = true;
+        resolve(response);
+      },
+      modal: {
+        ondismiss: () => {
+          if (!settled) {
+            settled = true;
+            reject(new Error('Payment cancelled.'));
+          }
+        },
+      },
+    });
+    rzp.on('payment.failed', (resp) => {
+      if (!settled) {
+        settled = true;
+        reject(new Error(resp?.error?.description || 'Razorpay payment failed.'));
+      }
+    });
+    rzp.open();
+  });
+}
+
 export const apiPaymentService = {
   async getPurchases(): Promise<Purchase[]> {
     try {
@@ -82,10 +155,15 @@ export const apiPaymentService = {
       idempotencyKey: `${input.teacherId}-${input.courseId}-${Date.now()}`,
     });
 
+    const payment = await openRazorpayModal(order, {
+      name: input.teacherName,
+      description: input.courseTitle || 'Course Enrollment',
+    });
+
     const { data: verified } = await httpClient.post<BackendPurchaseDto[]>('/payments/razorpay/verify', {
-      razorpayOrderId: order.razorpayOrderId,
-      razorpayPaymentId: `pay_${Date.now()}`,
-      razorpaySignature: 'dev_verified',
+      razorpayOrderId: payment.razorpay_order_id || order.razorpayOrderId,
+      razorpayPaymentId: payment.razorpay_payment_id,
+      razorpaySignature: payment.razorpay_signature,
     });
 
     return mapPurchase(verified[0]);
