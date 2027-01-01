@@ -110,7 +110,7 @@ export const AddLessonModal: React.FC<AddLessonModalProps> = ({
       const containerKey = lessonType === 'pdf' ? 'materials' : 'videos';
       const uploaded = await uploadMediaFile(file, containerKey);
       setUploadedFileName(file.name);
-      setUploadedObjectUrl(uploaded.blobPath);
+      setUploadedObjectUrl(uploaded.readSasUrl || uploaded.blobPath);
     } catch {
       setUploadedFileName('');
       setUploadedObjectUrl('');

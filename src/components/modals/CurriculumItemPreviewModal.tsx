@@ -42,7 +42,9 @@ export const CurriculumItemPreviewModal: React.FC<CurriculumItemPreviewModalProp
 
   if (!lesson) return null;
 
-  const hasDirectVideo = Boolean(lesson.uploadedVideoUrl);
+  const hasDirectVideo = Boolean(
+    lesson.uploadedVideoUrl && !lesson.uploadedVideoUrl.startsWith('blob:')
+  );
   const resolvedVideoId =
     extractYoutubeId(videoUrlInput) ||
     extractYoutubeId(lesson.youtubeVideoId || '') ||
@@ -79,12 +81,13 @@ export const CurriculumItemPreviewModal: React.FC<CurriculumItemPreviewModalProp
     if (!file) return;
     try {
       const uploaded = await uploadMediaFile(file, 'videos');
+      const mediaUrl = uploaded.readSasUrl || uploaded.blobPath;
       onUpdateLesson({
-        uploadedVideoUrl: uploaded.blobPath,
+        uploadedVideoUrl: mediaUrl,
         uploadedFileName: file.name,
         youtubeVideoId: undefined,
       });
-      setVideoUrlInput(uploaded.readSasUrl || uploaded.blobPath);
+      setVideoUrlInput(mediaUrl);
     } catch {
       // keep existing lesson state on failed upload
     }
@@ -102,7 +105,7 @@ export const CurriculumItemPreviewModal: React.FC<CurriculumItemPreviewModalProp
       onUpdateLesson({
         fileSize: sizeLabel,
         duration: `PDF · ${sizeLabel}`,
-        pdfUrl: uploaded.blobPath,
+        pdfUrl: uploaded.readSasUrl || uploaded.blobPath,
         uploadedFileName: file.name,
         summary: lesson.summary || `Attached document: ${file.name}`,
       });
