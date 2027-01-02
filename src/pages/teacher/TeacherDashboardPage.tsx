@@ -69,6 +69,10 @@ export const TeacherDashboardPage: React.FC = () => {
       navigate('/teacher/live-sessions?join=' + session.id);
       return;
     }
+    if (!isBooked) {
+      navigate('/teacher/live-sessions?book=' + session.id);
+      return;
+    }
     const updated = await services.liveSessions.toggleBooking(session.id, user.id);
     setLiveSessions((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
     showToast(
@@ -187,7 +191,25 @@ export const TeacherDashboardPage: React.FC = () => {
           </div>
 
           <div className="flex flex-col gap-3">
-            {liveSessions.slice(0, 2).map((session) => {
+            {liveSessions
+              .filter((session) => {
+                const trimmed = session.timeLabel.trim();
+                if (/^(today|tomorrow)\b/i.test(trimmed)) return true;
+                const match = trimmed.match(/^([A-Za-z]{3,9})\s+(\d{1,2})(?:\s*[·•-]\s*(\d{1,2}):(\d{2}))?/);
+                if (!match) return true;
+                const now = new Date();
+                const year = now.getFullYear();
+                const hh = match[3] ?? '23';
+                const mm = match[4] ?? '59';
+                let parsed = new Date(`${match[1]} ${match[2]}, ${year} ${hh}:${mm}:00`);
+                if (Number.isNaN(parsed.getTime())) return true;
+                if (parsed.getTime() - now.getTime() > 180 * 24 * 60 * 60 * 1000) {
+                  parsed = new Date(`${match[1]} ${match[2]}, ${year - 1} ${hh}:${mm}:00`);
+                }
+                return parsed.getTime() >= now.getTime();
+              })
+              .slice(0, 2)
+              .map((session) => {
               const booked = session.bookedTeacherIds.includes(user.id);
               return (
                 <div

@@ -33,9 +33,13 @@ export const LiveSessionsPage: React.FC = () => {
     services.liveSessions.getAll().then((list) => {
       setSessions(list);
       const joinId = searchParams.get('join');
+      const bookId = searchParams.get('book');
       if (joinId) {
         const match = list.find((s) => s.id === joinId);
         if (match) setActiveRoom(match);
+      } else if (bookId) {
+        const match = list.find((s) => s.id === bookId);
+        if (match) setCheckoutSession(match);
       }
       setLoading(false);
     });

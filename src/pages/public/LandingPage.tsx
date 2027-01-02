@@ -451,7 +451,11 @@ export const LandingPage: React.FC = () => {
                 </ul>
               </div>
               <Link
-                to="/courses/crs-1?format=online"
+                to={
+                  user
+                    ? '/courses/crs-1?format=online'
+                    : `/login?role=teacher&redirect=${encodeURIComponent('/courses/crs-1?format=online')}`
+                }
                 className="mt-8 inline-flex items-center justify-center rounded border border-light-outline-variant bg-light-surface-container-lowest px-4 py-2.5 font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low transition-colors"
               >
                 Choose Online
@@ -492,7 +496,11 @@ export const LandingPage: React.FC = () => {
                 </ul>
               </div>
               <Link
-                to="/courses/crs-1?format=offline"
+                to={
+                  user
+                    ? '/courses/crs-1?format=offline'
+                    : `/login?role=teacher&redirect=${encodeURIComponent('/courses/crs-1?format=offline')}`
+                }
                 className="mt-8 inline-flex items-center justify-center rounded bg-light-primary px-4 py-2.5 font-label text-label-lg text-light-on-primary hover:bg-primary-800 transition-colors"
               >
                 Choose Offline Pack
@@ -528,7 +536,11 @@ export const LandingPage: React.FC = () => {
                 </ul>
               </div>
               <Link
-                to="/courses/crs-2?format=live"
+                to={
+                  user
+                    ? '/courses/crs-2?format=live'
+                    : `/login?role=teacher&redirect=${encodeURIComponent('/courses/crs-2?format=live')}`
+                }
                 className="mt-8 inline-flex items-center justify-center rounded bg-light-secondary px-4 py-2.5 font-label text-label-lg text-light-on-secondary hover:bg-secondary-700 transition-colors"
               >
                 Book Live Seat
@@ -571,7 +583,25 @@ export const LandingPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-              {liveSessions.slice(0, 3).map((session) => {
+              {liveSessions
+                .filter((session) => {
+                  const trimmed = session.timeLabel.trim();
+                  if (/^(today|tomorrow)\b/i.test(trimmed)) return true;
+                  const match = trimmed.match(/^([A-Za-z]{3,9})\s+(\d{1,2})(?:\s*[·•-]\s*(\d{1,2}):(\d{2}))?/);
+                  if (!match) return true;
+                  const now = new Date();
+                  const year = now.getFullYear();
+                  const hh = match[3] ?? '23';
+                  const mm = match[4] ?? '59';
+                  let parsed = new Date(`${match[1]} ${match[2]}, ${year} ${hh}:${mm}:00`);
+                  if (Number.isNaN(parsed.getTime())) return true;
+                  if (parsed.getTime() - now.getTime() > 180 * 24 * 60 * 60 * 1000) {
+                    parsed = new Date(`${match[1]} ${match[2]}, ${year - 1} ${hh}:${mm}:00`);
+                  }
+                  return parsed.getTime() >= now.getTime();
+                })
+                .slice(0, 3)
+                .map((session) => {
                 const isLive = session.status === 'live';
                 return (
                   <article
